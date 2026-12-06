@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'XInput installer'
+$form.Text = 'Gimzzy Ultimate & Vintage Installer'
 $form.ClientSize = New-Object System.Drawing.Size(440, 165)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -51,7 +51,7 @@ $install.Add_Click({
         $answer = [System.Windows.Forms.MessageBox]::Show($form, "Install the supplied DLL in:`n$bin`n`nAn existing different DLL will be backed up first.", 'Confirm installation', 'OKCancel', 'Question')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
         $result = Install-XInput -Bin $bin -Source (Join-Path $PSScriptRoot 'xinput1_4.dll')
-        [System.Windows.Forms.MessageBox]::Show($form, $result, 'XInput installer', 'OK', 'Information') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
     }
     catch {
         [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Installation failed', 'OK', 'Error') | Out-Null
@@ -76,7 +76,7 @@ $restore.Add_Click({
         $answer = [System.Windows.Forms.MessageBox]::Show($form, "Restore this backup?`n$backup`n`nThe current DLL will be backed up before replacement.", 'Confirm restore', 'OKCancel', 'Question')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
         $result = Restore-XInput -Bin $bin -Backup $backup
-        [System.Windows.Forms.MessageBox]::Show($form, $result, 'XInput installer', 'OK', 'Information') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
     }
     catch {
         [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null
