@@ -65,3 +65,7 @@ The hash checks whether the file matches the one documented here; it does **not*
 - **Backup not shown:** Select the same `bin` folder where the installer created the backup.
 
 The install and restore file operations were checked using temporary test files; the DLL itself was not executed as part of that validation. Game compatibility and the claimed unlocks remain unverified. For other problems, [open an issue](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/issues) without including private information.
+
+## License
+
+The installer source files listed in [LICENSE](LICENSE) are available under the MIT license. The bundled `xinput1_4.dll`, website, documentation, and artwork are not covered by that license.
