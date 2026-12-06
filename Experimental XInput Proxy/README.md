@@ -8,8 +8,8 @@ During the reported crash, the companion file was absent under the expected name
 
 ## Install and test
 
-1. Extract the full ZIP and close the game. Run `Install Gimzzy Ultimate and Vintage.cmd`, choose **Install + controller**, and select the existing game `bin` folder.
-2. Enter the joystick number used with the working beta. If unsure, connect the controller and run `Controller Diagnostic\Check controller.cmd`, then move the controls and identify the **Joystick** number whose readings change. If no joystick readings change, this fallback cannot help.
+1. Close the game and run `Gimzzy-Controller-Installer-v1.3.1-beta.1.exe`. Choose **Install + controller** and select the existing game `bin` folder.
+2. Enter the joystick number used with the working alpha. If unsure, connect the controller and select **Check controller**, then move the controls and identify the **Joystick** number whose readings change. If no joystick readings change, this fallback cannot help.
 3. Confirm installation and launch the game normally with your existing `play.cmd`. It is not modified.
 4. If the game crashes or the beta is not useful, close it and run the installer. Choose **Restore original unlocker** and select the same `bin` folder. This restores the supplied unlocker and backs up the beta DLL. To restore a different previous DLL, use **Restore a backup**. The extra `unlocker_original.dll` and `gimzzy_controller_slot.txt` remain but are unused by the restored unlocker.
 
