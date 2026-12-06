@@ -4,6 +4,8 @@
 
 A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp. The installer places the DLL in your existing game folder and can restore previous DLL backups.
 
+[Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/)
+
 **[Installation](#installation)** · **[Backups and restore](#backups-and-restore)** · **[Verify the DLL](#verify-the-dll)** · **[Troubleshooting](#troubleshooting)**
 
 > **Before you install:** The bundled DLL is unsigned. Its publisher and origin have not been independently verified, its source code is not included, and its unlock behavior has not been independently tested. A DLL can execute code when loaded. Review the risks and use it only if you trust its source and are entitled to use the content.
