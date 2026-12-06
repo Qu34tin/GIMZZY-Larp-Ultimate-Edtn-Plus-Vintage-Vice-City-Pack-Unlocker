@@ -36,7 +36,7 @@ $form.Controls.Add($header)
 Add-Label $header 'GIMZZY-LARP  /  CNF LARP' 30 15 650 20 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#AFC2EB'
 Add-Label $header 'Ultimate + Vintage Pack' 28 37 650 38 ([System.Drawing.Font]::new('Segoe UI', 19, [System.Drawing.FontStyle]::Bold)) '#FFFFFF'
 
-Add-Label $form 'Install or restore' 30 116 650 34 ([System.Drawing.Font]::new('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)) '#172440'
+Add-Label $form 'Install, restore or disable' 30 116 650 34 ([System.Drawing.Font]::new('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)) '#172440'
 Add-Label $form 'Choose an action, then select your existing game bin folder.' 32 155 650 25 $form.Font '#4E5D75'
 
 $fileCard = [System.Windows.Forms.Panel]::new()
@@ -51,7 +51,7 @@ Add-Label $form 'The publisher reports the unlocks work in-game.' 32 296 650 25 
 
 $install = [System.Windows.Forms.Button]::new()
 $install.Text = 'Install DLL'
-$install.SetBounds(30, 330, 260, 46)
+$install.SetBounds(30, 330, 155, 46)
 $install.Font = [System.Drawing.Font]::new('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
 $install.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
 $install.FlatAppearance.BorderSize = 0
@@ -62,7 +62,7 @@ $form.Controls.Add($install)
 
 $restore = [System.Windows.Forms.Button]::new()
 $restore.Text = 'Restore a backup'
-$restore.SetBounds(304, 330, 220, 46)
+$restore.SetBounds(195, 330, 165, 46)
 $restore.Font = [System.Drawing.Font]::new('Segoe UI', 10)
 $restore.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
 $restore.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
@@ -71,9 +71,20 @@ $restore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
 $restore.UseVisualStyleBackColor = $false
 $form.Controls.Add($restore)
 
+$disable = [System.Windows.Forms.Button]::new()
+$disable.Text = 'Disable unlocker'
+$disable.SetBounds(370, 330, 170, 46)
+$disable.Font = [System.Drawing.Font]::new('Segoe UI', 10)
+$disable.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$disable.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
+$disable.BackColor = [System.Drawing.Color]::White
+$disable.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$disable.UseVisualStyleBackColor = $false
+$form.Controls.Add($disable)
+
 $close = [System.Windows.Forms.Button]::new()
 $close.Text = 'Close'
-$close.SetBounds(538, 330, 152, 46)
+$close.SetBounds(550, 330, 140, 46)
 $close.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
 $close.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
 $close.BackColor = [System.Drawing.Color]::White
@@ -137,6 +148,20 @@ $restore.Add_Click({
     }
     catch {
         [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null
+    }
+})
+
+$disable.Add_Click({
+    try {
+        $bin = Select-GameBin
+        if (-not $bin) { return }
+        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Disable the unlocker in:`n$bin`n`nThe DLL will be saved as a backup. Unlocks may stop working or the game may not start. Controller recovery is not guaranteed. If you had an earlier DLL, restore its backup instead.", 'Confirm disable', 'OKCancel', 'Warning')
+        if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        $result = Disable-XInput -Bin $bin
+        [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
+    }
+    catch {
+        [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Disable failed', 'OK', 'Error') | Out-Null
     }
 })
 

@@ -1,6 +1,10 @@
 Gimzzy Ultimate & Vintage Installer
 ==================================
 
+CONTROLLER BETA: A previous experimental build was reported to crash the
+game. This build is not verified in-game and may also crash or affect
+unlocks. See "Experimental XInput Proxy\README.md" for testing and recovery.
+
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
 Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders.
 The publisher reports the unlocks work in-game; this has not been
@@ -23,6 +27,20 @@ If the DLL is already identical, nothing is changed.
 To restore a backup, start the launcher, choose "Restore a backup", select
 the same bin folder, and select the backup you want to restore. The current
 DLL is backed up before it is replaced. Backups remain in the bin folder.
+
+If there was no previous DLL, choose "Disable unlocker" to move the
+installed unlocker DLL to a backup. Use "Restore a backup" to undo this.
+Only the exact bundled DLL can be disabled. If an earlier DLL existed,
+restore its backup instead. Disabling may remove the unlocks or prevent the
+game from starting; it is not a confirmed controller fix.
+
+For controller problems, one player reported a temporary workaround using
+DualShock4 emulator 2.2 to present an Xbox controller as a virtual DS4:
+https://github.com/r57zone/DualShock4-emulator/releases/tag/2.2
+This is not confirmed to work for everyone. It requires the separately
+installed ViGEmBus driver (now retired) and Visual C++ Redistributable.
+The physical and virtual controllers may both be detected. Neither the
+emulator nor its driver is included in this installer.
 
 The selected game bin folder must already exist. If Windows reports a
 permission error, choose a location your account can modify or use an account
