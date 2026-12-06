@@ -20,7 +20,7 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 
 ## Installation
 
-1. Download this repository as a ZIP and extract it, keeping the files together.
+1. Download the installer ZIP from the [latest release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) and extract it, keeping the files together. Alternatively, download this repository as a ZIP.
 2. Close the game, then double-click `Install Gimzzy Ultimate and Vintage.cmd`.
 3. Choose **Install DLL**, select your existing `Gimzzy-Larp\bin` folder, and confirm.
 4. Read the result message. It reports whether the DLL was installed, already matched, or an error occurred.
