@@ -1,0 +1,77 @@
+function Get-GameBin {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    if (-not [System.IO.Directory]::Exists($Path)) {
+        throw 'Choose an existing Gimzzy-Larp\bin folder.'
+    }
+
+    $directory = [System.IO.DirectoryInfo]::new([System.IO.Path]::GetFullPath($Path))
+    if ($directory.Name -ine 'bin' -or $null -eq $directory.Parent -or $directory.Parent.Name -ine 'Gimzzy-Larp') {
+        throw 'The selected folder must be the bin folder inside Gimzzy-Larp.'
+    }
+    return $directory.FullName
+}
+
+function Set-XInputFile {
+    param(
+        [Parameter(Mandatory = $true)][string]$Bin,
+        [Parameter(Mandatory = $true)][string]$Source
+    )
+
+    $binPath = Get-GameBin $Bin
+    if (-not [System.IO.File]::Exists($Source)) {
+        throw "Source file not found: $Source"
+    }
+
+    $target = [System.IO.Path]::Combine($binPath, 'xinput1_4.dll')
+    if ([System.IO.File]::Exists($target)) {
+        $sourceHash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256 -ErrorAction Stop).Hash
+        $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256 -ErrorAction Stop).Hash
+        if ($sourceHash -eq $targetHash) {
+            return 'The selected DLL is already installed. No files were changed.'
+        }
+    }
+
+    $id = [Guid]::NewGuid().ToString('N')
+    $staged = [System.IO.Path]::Combine($binPath, "xinput1_4.dll.install-$id.tmp")
+    $backup = [System.IO.Path]::Combine($binPath, "xinput1_4.dll.backup-$id")
+    try {
+        [System.IO.File]::Copy($Source, $staged, $false)
+        if ([System.IO.File]::Exists($target)) {
+            [System.IO.File]::Replace($staged, $target, $backup)
+            return "DLL installed. The previous DLL was saved as:`n$backup"
+        }
+        [System.IO.File]::Move($staged, $target)
+        return 'DLL installed. There was no previous DLL to back up.'
+    }
+    finally {
+        if ([System.IO.File]::Exists($staged)) {
+            [System.IO.File]::Delete($staged)
+        }
+    }
+}
+
+function Install-XInput {
+    param([Parameter(Mandatory = $true)][string]$Bin, [Parameter(Mandatory = $true)][string]$Source)
+
+    $expectedHash = '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF'
+    if (-not [System.IO.File]::Exists($Source)) {
+        throw 'The bundled xinput1_4.dll is missing. Keep it next to the installer.'
+    }
+    if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expectedHash) {
+        throw 'The bundled DLL does not match the supplied file. No files were changed.'
+    }
+    Set-XInputFile -Bin $Bin -Source $Source
+}
+
+function Restore-XInput {
+    param([Parameter(Mandatory = $true)][string]$Bin, [Parameter(Mandatory = $true)][string]$Backup)
+
+    $binPath = Get-GameBin $Bin
+    $file = [System.IO.FileInfo]::new([System.IO.Path]::GetFullPath($Backup))
+    if (-not [string]::Equals($file.DirectoryName, $binPath, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $file.Name -notmatch '^xinput1_4\.dll\.backup-[0-9a-f]{32}$' -or -not $file.Exists) {
+        throw 'Select an existing installer-created backup from the chosen bin folder.'
+    }
+    Set-XInputFile -Bin $binPath -Source $file.FullName
+}

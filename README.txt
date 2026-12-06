@@ -1,0 +1,19 @@
+XInput installer
+================
+
+Keep all files in this folder together. Double-click "Install XInput.cmd",
+choose "Install DLL", and select the existing bin folder inside Gimzzy-Larp.
+Confirm the destination to install the supplied xinput1_4.dll.
+
+If a different xinput1_4.dll already exists, the installer saves it in the
+same bin folder as xinput1_4.dll.backup- followed by a unique identifier.
+If the DLL is already identical, nothing is changed.
+
+To restore a backup, start the launcher, choose "Restore a backup", select
+the same bin folder, and select the backup you want to restore. The current
+DLL is backed up before it is replaced. Backups remain in the bin folder.
+
+The selected Gimzzy-Larp\bin folder must already exist. If Windows reports a
+permission error, choose a location your account can modify or use an account
+with permission to write there. The installer does not request administrator
+access. It checks that its bundled DLL matches the originally supplied file.
