@@ -1,6 +1,6 @@
 # Gimzzy XInput Installer
 
-A small Windows installer for placing the bundled `xinput1_4.dll` in an existing `Gimzzy-Larp\bin` folder. It also lets you restore a previous DLL from a backup.
+A small Windows installer for the bundled `xinput1_4.dll`, intended to unlock the Ultimate Edition and the Vintage Vice City Pack in Gimzzy-Larp. It installs the DLL into an existing `Gimzzy-Larp\bin` folder and lets you restore a previous DLL from a backup.
 
 ## Install
 

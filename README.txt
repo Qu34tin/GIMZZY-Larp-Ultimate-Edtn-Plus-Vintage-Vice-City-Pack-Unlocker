@@ -1,6 +1,9 @@
 XInput installer
 ================
 
+The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
+Vice City Pack in Gimzzy-Larp.
+
 Keep all files in this folder together. Double-click "Install XInput.cmd",
 choose "Install DLL", and select the existing bin folder inside Gimzzy-Larp.
 Confirm the destination to install the supplied xinput1_4.dll.
