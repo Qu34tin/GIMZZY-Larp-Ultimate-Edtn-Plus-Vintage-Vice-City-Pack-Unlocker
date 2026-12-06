@@ -1,9 +1,9 @@
 Gimzzy Ultimate & Vintage Installer
 ==================================
 
-CONTROLLER BETA: The alpha was reported to work, but an earlier build
-crashed. This single-file packaging has not been tested in-game and may
-crash or affect unlocks.
+The user reported that the single-file installer works in-game. Compatibility
+with every setup has not been independently verified; an earlier experimental
+build crashed.
 
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
 Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders.
@@ -15,10 +15,10 @@ publisher have not been independently verified. No independent security
 review has been performed. A DLL can execute code when loaded. Use it only
 if you trust its source and are entitled to use the content.
 
-Download only "Gimzzy-Controller-Installer-v1.3.1-beta.1.exe" from the beta
+Download only "Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe" from the
 release. Close the game, open the installer, choose "Install + controller",
-select the existing game bin folder, and enter the joystick number used with
-the working alpha. For CNF Larp, select the bin folder containing larp.exe.
+select the existing game bin folder, and enter the joystick number.
+For CNF Larp, select the bin folder containing larp.exe.
 If unsure of the number, select "Check controller", move the controls, and
 use the Joystick number with changing readings. Confirm the installation.
 Afterwards, launch normally using your existing play.cmd. The executable is
@@ -32,7 +32,8 @@ Slot numbers can change when devices are reconnected.
 
 If a different xinput1_4.dll already exists, the installer saves it in the
 same bin folder as xinput1_4.dll.backup- followed by a unique identifier.
-If the DLL is already identical, nothing is changed.
+If the DLL is already identical, it is left unchanged; the controller slot
+may still be updated.
 
 To restore a backup, start the installer, choose "Restore a backup", select
 the same bin folder, and select the backup you want to restore. The current

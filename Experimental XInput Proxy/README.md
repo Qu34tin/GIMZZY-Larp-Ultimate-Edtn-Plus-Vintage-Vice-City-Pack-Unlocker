@@ -1,15 +1,15 @@
 # Experimental XInput proxy
 
-The user reported that the previous beta works; an earlier build was reported to crash. This updated normal-launch integration has not been tested in the real game and could still crash or affect the unlocks. The proxy does not install a driver.
+The user reported that the single-file release works in-game; an earlier build was reported to crash. Compatibility with every game setup or controller has not been independently verified. The proxy does not install a driver.
 
 The beta archive contains this prototype as `Experimental XInput Proxy\xinput1_4.dll`. It expects a separately supplied `unlocker_original.dll` beside it and forwards the original DLL's named and ordinal exports. The supplied unlocker itself is not included in this folder and was not executed in these tests. Renaming or loading that DLL could affect its initialization or unlock behavior; compatibility is unknown.
 
-During the reported crash, the companion file was absent under the expected name. The new build avoids failing to resolve the two XInput imports when the companion is missing, but the game crash's cause is **not confirmed**, and this change has not been tested in-game. Without the companion the unlocker is unavailable. Other forwarded exports can still fail if it is missing.
+During the reported crash, the companion file was absent under the expected name. The proxy avoids failing to resolve the two XInput imports when the companion is missing, but the crash's cause is **not confirmed**. The user reports the later single-file release working in-game; this has not been independently verified. Without the companion the unlocker is unavailable. Other forwarded exports can still fail if it is missing.
 
 ## Install and test
 
-1. Close the game and run `Gimzzy-Controller-Installer-v1.3.1-beta.1.exe`. Choose **Install + controller** and select the existing game `bin` folder.
-2. Enter the joystick number used with the working alpha. If unsure, connect the controller and select **Check controller**, then move the controls and identify the **Joystick** number whose readings change. If no joystick readings change, this fallback cannot help.
+1. Close the game and run `Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe`. Choose **Install + controller** and select the existing game `bin` folder.
+2. Enter the joystick number. If unsure, connect the controller and select **Check controller**, then move the controls and identify the **Joystick** number whose readings change. If no joystick readings change, this fallback cannot help.
 3. Confirm installation and launch the game normally with your existing `play.cmd`. It is not modified.
 4. If the game crashes or the beta is not useful, close it and run the installer. Choose **Restore original unlocker** and select the same `bin` folder. This restores the supplied unlocker and backs up the beta DLL. To restore a different previous DLL, use **Restore a backup**. The extra `unlocker_original.dll` and `gimzzy_controller_slot.txt` remain but are unused by the restored unlocker.
 
