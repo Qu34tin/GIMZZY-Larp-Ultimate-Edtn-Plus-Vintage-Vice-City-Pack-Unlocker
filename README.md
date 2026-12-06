@@ -2,26 +2,64 @@
 
 ![Neon sunset above a city skyline](assets/banner.svg)
 
-A Windows installer for the bundled `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp. Install it into your existing `Gimzzy-Larp\bin` folder, with backups and restore included.
+A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp. The installer places the DLL in your existing game folder and can restore previous DLL backups.
 
-## Install
+**[Installation](#installation)** · **[Backups and restore](#backups-and-restore)** · **[Verify the DLL](#verify-the-dll)** · **[Troubleshooting](#troubleshooting)**
+
+> **Before you install:** The bundled DLL is unsigned. Its publisher and origin have not been independently verified, its source code is not included, and its unlock behavior has not been independently tested. A DLL can execute code when loaded. Review the risks and use it only if you trust its source and are entitled to use the content.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Platform** | Windows with Windows PowerShell 5.1 |
+| **Destination** | An existing `Gimzzy-Larp\bin` folder |
+| **Installer** | PowerShell scripts and a double-clickable launcher |
+| **Backups** | Existing different DLLs are preserved before replacement |
+| **Privileges** | No automatic administrator elevation; write access is required |
+
+## Installation
 
 1. Download this repository as a ZIP and extract it, keeping the files together.
-2. Double-click `Install Gimzzy Ultimate and Vintage.cmd` and choose **Install DLL**.
-3. Select your existing `Gimzzy-Larp\bin` folder and confirm.
+2. Close the game, then double-click `Install Gimzzy Ultimate and Vintage.cmd`.
+3. Choose **Install DLL**, select your existing `Gimzzy-Larp\bin` folder, and confirm.
+4. Read the result message. It reports whether the DLL was installed, already matched, or an error occurred.
 
-The installer uses Windows PowerShell 5.1 and does not request administrator access. Your account needs permission to write to the selected folder.
+The launcher uses `-ExecutionPolicy Bypass` for its PowerShell process; it does not change the system execution policy. You can inspect the [launcher](Install%20Gimzzy%20Ultimate%20and%20Vintage.cmd), [interface](Installer.ps1), and [file operations](InstallerCore.ps1) before running them. The installer scripts do not download files from the internet; this is not a statement about the behavior of the DLL.
 
-If a different `xinput1_4.dll` is already present, it is backed up in the same folder as `xinput1_4.dll.backup-` followed by a unique identifier. If the installed DLL already matches the bundled file, no files are changed.
+## Backups and restore
 
-## Restore
+If a different `xinput1_4.dll` already exists, it is saved in the same `bin` folder as `xinput1_4.dll.backup-` followed by a unique identifier. If the installed DLL already matches, nothing is changed. If no DLL was present, no backup is created.
 
-Run the launcher, choose **Restore a backup**, select the same `Gimzzy-Larp\bin` folder, and choose a backup created by the installer. The current DLL is backed up before it is replaced. Backups remain in the `bin` folder.
+To restore a backup:
 
-## Bundled file
+1. Close the game and run the launcher.
+2. Choose **Restore a backup** and select the same `Gimzzy-Larp\bin` folder.
+3. Select the backup you want and confirm. The current DLL is backed up before it is replaced.
 
-The installer checks the bundled DLL's SHA-256 hash before installing it:
+Backups remain in the `bin` folder. There is no automatic uninstall. If there was no DLL before installation, there is no previous file to restore.
+
+## Verify the DLL
+
+The installer checks the bundled DLL against this SHA-256 hash:
 
 ```text
 9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF
 ```
+
+To check the extracted file yourself, open PowerShell in the extracted folder and run:
+
+```powershell
+Get-FileHash -LiteralPath '.\xinput1_4.dll' -Algorithm SHA256
+```
+
+The hash checks whether the file matches the one documented here; it does **not** prove who made it or that it is safe. The supplied binary has no Authenticode signature. The installer scripts are available for inspection, but the DLL is distributed as a binary without source in this repository.
+
+## Troubleshooting
+
+- **Folder rejected:** Select the existing `bin` folder directly inside `Gimzzy-Larp`, not the game root.
+- **Permission or file-in-use error:** Close the game and use an account with permission to write to the selected folder.
+- **DLL already installed:** Its contents match the bundled file, so the installer leaves it unchanged.
+- **Backup not shown:** Select the same `bin` folder where the installer created the backup.
+
+The install and restore file operations were checked using temporary test files; the DLL itself was not executed as part of that validation. Game compatibility and the claimed unlocks remain unverified. For other problems, [open an issue](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/issues) without including private information.

@@ -4,6 +4,10 @@ Gimzzy Ultimate & Vintage Installer
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
 Vice City Pack in Gimzzy-Larp.
 
+The DLL is unsigned. Its publisher, origin, and unlock behavior have not been
+independently verified. A DLL can execute code when loaded. Use it only if
+you trust its source and are entitled to use the content.
+
 Keep all files in this folder together. Double-click
 "Install Gimzzy Ultimate and Vintage.cmd", choose "Install DLL", and select
 the existing bin folder inside Gimzzy-Larp. Confirm the destination to
@@ -21,3 +25,5 @@ The selected Gimzzy-Larp\bin folder must already exist. If Windows reports a
 permission error, choose a location your account can modify or use an account
 with permission to write there. The installer does not request administrator
 access. It checks that its bundled DLL matches the originally supplied file.
+The hash check does not verify the DLL's publisher or safety. See README.md
+for verification steps, limitations, and troubleshooting.
