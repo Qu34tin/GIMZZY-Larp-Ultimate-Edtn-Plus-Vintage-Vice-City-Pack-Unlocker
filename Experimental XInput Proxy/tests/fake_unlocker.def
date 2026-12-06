@@ -1,0 +1,24 @@
+LIBRARY unlocker_original
+EXPORTS
+    XInputGetState=FakeGetState
+    XInputGetCapabilities=FakeGetCapabilities
+    XInputSetState=FakeSetState
+    XInputEnable=FakeOther
+    XInputGetAudioDeviceIds=FakeOther
+    XInputGetBatteryInformation=FakeOther
+    XInputGetKeystroke=FakeOther
+    DllMain=FakeOther
+    menyoo_plugin_init=FakeOther
+    menyoo_plugin_shutdown=FakeOther
+    proxy_cancel_guide=FakeOther
+    proxy_enable=FakeOther
+    proxy_get_audio_device_ids=FakeOther
+    proxy_get_base_bus_information=FakeOther
+    proxy_get_battery_information=FakeOther
+    proxy_get_capabilities=FakeGetCapabilities
+    proxy_get_keystroke=FakeOther
+    proxy_get_state=FakeGetState
+    proxy_get_state_ex=FakeOther
+    proxy_power_off=FakeOther
+    proxy_set_state=FakeSetState
+    proxy_wait_for_guide=FakeOther

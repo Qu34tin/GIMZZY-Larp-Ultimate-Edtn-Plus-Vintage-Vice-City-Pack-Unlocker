@@ -1,3 +1,5 @@
+$script:ExpectedXInputHash = '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF'
+
 function Get-GameBin {
     param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -56,14 +58,29 @@ function Set-XInputFile {
 function Install-XInput {
     param([Parameter(Mandatory = $true)][string]$Bin, [Parameter(Mandatory = $true)][string]$Source)
 
-    $expectedHash = '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF'
     if (-not [System.IO.File]::Exists($Source)) {
         throw 'The bundled xinput1_4.dll is missing. Keep it next to the installer.'
     }
-    if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expectedHash) {
+    if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256 -ErrorAction Stop).Hash -ne $script:ExpectedXInputHash) {
         throw 'The bundled DLL does not match the supplied file. No files were changed.'
     }
     Set-XInputFile -Bin $Bin -Source $Source
+}
+
+function Disable-XInput {
+    param([Parameter(Mandatory = $true)][string]$Bin)
+
+    $binPath = Get-GameBin $Bin
+    $target = [System.IO.Path]::Combine($binPath, 'xinput1_4.dll')
+    if (-not [System.IO.File]::Exists($target)) {
+        throw 'No xinput1_4.dll is present in the selected bin folder. No files were changed.'
+    }
+    if ((Get-FileHash -LiteralPath $target -Algorithm SHA256 -ErrorAction Stop).Hash -ne $script:ExpectedXInputHash) {
+        throw 'The installed DLL does not match the bundled unlocker. No files were changed.'
+    }
+    $backup = [System.IO.Path]::Combine($binPath, "xinput1_4.dll.backup-$([Guid]::NewGuid().ToString('N'))")
+    [System.IO.File]::Move($target, $backup)
+    return "Unlocker disabled. The DLL was saved as:`n$backup`n`nUse Restore a backup to put it back."
 }
 
 function Restore-XInput {

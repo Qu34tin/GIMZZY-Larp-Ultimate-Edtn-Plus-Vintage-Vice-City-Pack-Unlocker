@@ -1,5 +1,7 @@
 # GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker
 
+> **Controller beta:** This branch contains an experimental installer and proxy. A previous build was reported to crash the game; this version is not verified in-game and may still crash or affect the unlocks. See [beta instructions](Experimental%20XInput%20Proxy/README.md). The stable release remains the latest release.
+
 ![Larp installer project banner](assets/banner.svg)
 
 A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The publisher reports that the unlocks work in-game; this has not been independently verified.
@@ -37,7 +39,11 @@ To restore a backup:
 2. Choose **Restore a backup** and select the same game `bin` folder.
 3. Select the backup you want and confirm. The current DLL is backed up before it is replaced.
 
-Backups remain in the `bin` folder. There is no automatic uninstall. If there was no DLL before installation, there is no previous file to restore.
+Backups remain in the `bin` folder.
+
+If there was no previous DLL, **Disable unlocker** moves the installed unlocker DLL into a backup instead. Close the game, choose **Disable unlocker**, select its `bin` folder, and confirm. To undo this, use **Restore a backup** and select the saved DLL. Only the exact bundled unlocker DLL can be disabled this way. If an earlier DLL existed, restore its backup instead.
+
+Disabling the unlocker may remove the unlocks or prevent the game from starting. It is a troubleshooting step, not a confirmed controller fix.
 
 ## Verify the DLL
 
@@ -57,13 +63,15 @@ The hash checks whether the file matches the one documented here; it does **not*
 
 ## Troubleshooting
 
+- **Controller beta:** For the experimental test installer, game launcher, limitations, and recovery steps, see [Controller beta instructions](Experimental%20XInput%20Proxy/README.md). It is not a confirmed fix.
 - **Folder rejected:** Select the existing `bin` folder, not the game root. For CNF Larp it must contain `larp.exe`.
 - **Permission or file-in-use error:** Close the game and use an account with permission to write to the selected folder.
 - **DLL already installed:** Its contents match the bundled file, so the installer leaves it unchanged.
 - **Backup not shown:** Select the same `bin` folder where the installer created the backup.
+- **Controller not working:** Xbox One controllers have also been reported affected. A player reported that using [DualShock4 emulator 2.2](https://github.com/r57zone/DualShock4-emulator/releases/tag/2.2) to present an Xbox controller as a virtual DS4 worked for them. This is a third-party workaround, not a confirmed fix for every controller or game. The emulator requires the separately installed ViGEmBus driver, which its developer has [retired](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). Its setup also requires the Microsoft Visual C++ Redistributable. The physical and virtual controllers may both be detected, causing duplicate input. Review the emulator's instructions and driver risks before deciding whether to use it; neither is included in this installer.
 
 The install and restore file operations were checked using temporary test files; the DLL itself was not executed as part of that validation. The publisher reports the unlocks work in-game; compatibility has not been independently verified. For other problems, [open an issue](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/issues) without including private information.
 
 ## License
 
-The installer source files listed in [LICENSE](LICENSE) are available under the MIT license. The bundled `xinput1_4.dll`, website, documentation, and artwork are not covered by that license.
+The installer source files listed in [LICENSE](LICENSE) are available under the MIT license. The bundled `xinput1_4.dll`, controller beta and diagnostic files, website, documentation, and artwork are not covered by that license.
