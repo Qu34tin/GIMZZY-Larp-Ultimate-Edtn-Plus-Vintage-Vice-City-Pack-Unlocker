@@ -1,4 +1,4 @@
-$script:ExpectedBetaProxyHash = 'CF4A393EB7011B6AFD94B227970AFEFBD244F8FAD3EB67C7D1CCE62E1E952192'
+$script:ExpectedBetaProxyHash = '01D30886DC21E650E33E4A661FF494F0EC45851FED5A9A1A590EFF25249A6522'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'InstallerCore.ps1')
 
 function Assert-BetaFile {
@@ -15,9 +15,13 @@ function Install-ControllerBeta {
     param(
         [Parameter(Mandatory = $true)][string]$Bin,
         [Parameter(Mandatory = $true)][string]$Original,
-        [Parameter(Mandatory = $true)][string]$Proxy
+        [Parameter(Mandatory = $true)][string]$Proxy,
+        [Nullable[int]]$ControllerSlot
     )
     $binPath = Get-GameBin $Bin
+    if ($null -ne $ControllerSlot -and ($ControllerSlot -lt 0 -or $ControllerSlot -gt 255)) {
+        throw 'The joystick number must be from 0 to 255. No files were changed.'
+    }
     Assert-BetaFile $Original $script:ExpectedXInputHash 'The supplied unlocker'
     Assert-BetaFile $Proxy $script:ExpectedBetaProxyHash 'The beta proxy'
     $companion = [System.IO.Path]::Combine($binPath, 'unlocker_original.dll')
@@ -37,12 +41,52 @@ function Install-ControllerBeta {
             }
         }
     }
+    $configResult = $null
     try {
+        if ($null -ne $ControllerSlot) {
+            $configResult = Set-ControllerSlot -Bin $binPath -Slot $ControllerSlot
+        }
         $result = Set-XInputFile -Bin $binPath -Source $Proxy
+        if ($null -ne $ControllerSlot) {
+            return "Controller beta installed.`n$result`n$configResult`n`nStart the game normally with your existing launcher."
+        }
         return "Controller beta installed.`n$result`n`nUse Start Controller Beta.cmd to select the joystick slot and start the game."
     }
     catch {
-        throw "Beta installation failed: $($_.Exception.Message)`nThe verified unlocker_original.dll may remain in the bin folder."
+        throw "Beta installation failed: $($_.Exception.Message)`nThe companion or controller slot file may have been created or updated. Existing files are preserved as backups.`n$configResult"
+    }
+}
+
+function Get-ControllerSlot {
+    param([Parameter(Mandatory = $true)][string]$Bin)
+    $path = [System.IO.Path]::Combine((Get-GameBin $Bin), 'gimzzy_controller_slot.txt')
+    if (-not [System.IO.File]::Exists($path)) { return $null }
+    $text = [System.IO.File]::ReadAllText($path)
+    if ($text -cmatch '\A[0-9]{1,3}\z' -and [int]$text -le 255) { return [int]$text }
+    return $null
+}
+
+function Set-ControllerSlot {
+    param([Parameter(Mandatory = $true)][string]$Bin, [ValidateRange(0, 255)][int]$Slot)
+    $path = [System.IO.Path]::Combine((Get-GameBin $Bin), 'gimzzy_controller_slot.txt')
+    $value = $Slot.ToString([System.Globalization.CultureInfo]::InvariantCulture)
+    if ([System.IO.File]::Exists($path) -and [System.IO.File]::ReadAllText($path) -ceq $value) {
+        return 'Controller slot is already configured.'
+    }
+    $id = [Guid]::NewGuid().ToString('N')
+    $staged = "$path.install-$id.tmp"
+    $backup = "$path.backup-$id"
+    try {
+        [System.IO.File]::WriteAllText($staged, $value, [System.Text.Encoding]::ASCII)
+        if ([System.IO.File]::Exists($path)) {
+            [System.IO.File]::Replace($staged, $path, $backup)
+            return "Previous controller slot file saved as:`n$backup"
+        }
+        [System.IO.File]::Move($staged, $path)
+        return 'Controller slot saved.'
+    }
+    finally {
+        if ([System.IO.File]::Exists($staged)) { [System.IO.File]::Delete($staged) }
     }
 }
 

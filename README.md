@@ -1,6 +1,6 @@
 # GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker
 
-> **Controller beta:** This branch contains an experimental installer and proxy. A previous build was reported to crash the game; this version is not verified in-game and may still crash or affect the unlocks. See [beta instructions](Experimental%20XInput%20Proxy/README.md). The stable release remains the latest release.
+> **Controller beta:** The previous beta was reported to work, but an earlier build crashed. This normal-launch integration has not been tested in-game and may still crash or affect unlocks. See [beta instructions](Experimental%20XInput%20Proxy/README.md).
 
 ![Larp installer project banner](assets/banner.svg)
 
@@ -22,10 +22,10 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 
 ## Installation
 
-1. Download the installer ZIP from the [latest release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) and extract it, keeping the files together. Alternatively, download this repository as a ZIP.
+1. Extract the complete installer package, keeping its files together. A repository source ZIP does not include the compiled controller proxy.
 2. Close the game, then double-click `Install Gimzzy Ultimate and Vintage.cmd`.
-3. Choose **Install DLL**, select your existing game `bin` folder, and confirm. For CNF Larp, select the `bin` folder containing `larp.exe`.
-4. Read the result message. It reports whether the DLL was installed, already matched, or an error occurred.
+3. Choose **Install + controller**, select your existing game `bin` folder, and enter the joystick number used with the working beta. For CNF Larp, select the `bin` folder containing `larp.exe`. If unsure of the number, run `Controller Diagnostic\Check controller.cmd` and identify the joystick whose readings change as you move the controls.
+4. Confirm installation, then launch using your existing `play.cmd`. No driver or launcher modification is required.
 
 The launcher uses `-ExecutionPolicy Bypass` for its PowerShell process; it does not change the system execution policy. You can inspect the [launcher](Install%20Gimzzy%20Ultimate%20and%20Vintage.cmd), [interface](Installer.ps1), and [file operations](InstallerCore.ps1) before running them. The installer scripts do not download files from the internet; this is not a statement about the behavior of the DLL.
 
@@ -39,7 +39,7 @@ To restore a backup:
 2. Choose **Restore a backup** and select the same game `bin` folder.
 3. Select the backup you want and confirm. The current DLL is backed up before it is replaced.
 
-Backups remain in the `bin` folder.
+Backups remain in the `bin` folder. Choose **Restore original unlocker** to restore the supplied DLL instead. The companion and controller slot file remain in place but are unused by the original unlocker; existing slot files are backed up before changes.
 
 If there was no previous DLL, **Disable unlocker** moves the installed unlocker DLL into a backup instead. Close the game, choose **Disable unlocker**, select its `bin` folder, and confirm. To undo this, use **Restore a backup** and select the saved DLL. Only the exact bundled unlocker DLL can be disabled this way. If an earlier DLL existed, restore its backup instead.
 
@@ -63,7 +63,7 @@ The hash checks whether the file matches the one documented here; it does **not*
 
 ## Troubleshooting
 
-- **Controller beta:** For the experimental test installer, game launcher, limitations, and recovery steps, see [Controller beta instructions](Experimental%20XInput%20Proxy/README.md). It is not a confirmed fix.
+- **Controller beta:** For limitations and recovery steps, see [Controller beta instructions](Experimental%20XInput%20Proxy/README.md). If a joystick number changes after reconnecting a device, rerun the installer with the correct number.
 - **Folder rejected:** Select the existing `bin` folder, not the game root. For CNF Larp it must contain `larp.exe`.
 - **Permission or file-in-use error:** Close the game and use an account with permission to write to the selected folder.
 - **DLL already installed:** Its contents match the bundled file, so the installer leaves it unchanged.
