@@ -1,14 +1,12 @@
 # GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker
 
-![Neon sunset above a city skyline](assets/banner.svg)
+![Larp installer project banner](assets/banner.svg)
 
-A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The DLL's behavior in either game has not been independently verified.
+A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The publisher reports that the unlocks work in-game; this has not been independently verified.
 
-[Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/)
+[Download latest release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) · [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/) · [Installation](#installation) · [Backups and restore](#backups-and-restore) · [Verify the DLL](#verify-the-dll)
 
-**[Installation](#installation)** · **[Backups and restore](#backups-and-restore)** · **[Verify the DLL](#verify-the-dll)** · **[Troubleshooting](#troubleshooting)**
-
-> **Before you install:** The bundled DLL is unsigned. Its publisher and origin have not been independently verified, its source code is not included, and its unlock behavior has not been independently tested. A DLL can execute code when loaded. Review the risks and use it only if you trust its source and are entitled to use the content.
+> The bundled DLL is unsigned, its source code is not included, and its origin and publisher have not been independently verified. The publisher reports the unlocks work in-game; no independent security review has been performed. A DLL can execute code when loaded. Use it only if you trust its source and are entitled to use the content.
 
 ## At a glance
 
@@ -64,7 +62,7 @@ The hash checks whether the file matches the one documented here; it does **not*
 - **DLL already installed:** Its contents match the bundled file, so the installer leaves it unchanged.
 - **Backup not shown:** Select the same `bin` folder where the installer created the backup.
 
-The install and restore file operations were checked using temporary test files; the DLL itself was not executed as part of that validation. Game compatibility and the claimed unlocks remain unverified. For other problems, [open an issue](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/issues) without including private information.
+The install and restore file operations were checked using temporary test files; the DLL itself was not executed as part of that validation. The publisher reports the unlocks work in-game; compatibility has not been independently verified. For other problems, [open an issue](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/issues) without including private information.
 
 ## License
 

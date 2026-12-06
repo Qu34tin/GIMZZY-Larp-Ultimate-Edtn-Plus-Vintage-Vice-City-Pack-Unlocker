@@ -6,25 +6,82 @@ Add-Type -AssemblyName System.Drawing
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Gimzzy Ultimate & Vintage Installer'
-$form.ClientSize = New-Object System.Drawing.Size(440, 165)
+$form.ClientSize = New-Object System.Drawing.Size(720, 460)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
+$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F5F7FB')
+$form.Font = [System.Drawing.Font]::new('Segoe UI', 9)
 
-$label = New-Object System.Windows.Forms.Label
-$label.Text = "Select the bin folder for Gimzzy-Larp or CNF Larp.`nExisting DLLs are backed up before replacement."
-$label.SetBounds(18, 18, 404, 45)
-$form.Controls.Add($label)
+function Add-Label {
+    param(
+        [System.Windows.Forms.Control]$Parent,
+        [string]$Text,
+        [int]$X, [int]$Y, [int]$Width, [int]$Height,
+        [System.Drawing.Font]$Font,
+        [string]$Color
+    )
+    $label = [System.Windows.Forms.Label]::new()
+    $label.Text = $Text
+    $label.Font = $Font
+    $label.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($Color)
+    $label.SetBounds($X, $Y, $Width, $Height)
+    $Parent.Controls.Add($label)
+}
 
-$install = New-Object System.Windows.Forms.Button
+$header = [System.Windows.Forms.Panel]::new()
+$header.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$header.SetBounds(0, 0, 720, 96)
+$form.Controls.Add($header)
+Add-Label $header 'GIMZZY-LARP  /  CNF LARP' 30 15 650 20 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#AFC2EB'
+Add-Label $header 'Ultimate + Vintage Pack' 28 37 650 38 ([System.Drawing.Font]::new('Segoe UI', 19, [System.Drawing.FontStyle]::Bold)) '#FFFFFF'
+
+Add-Label $form 'Install or restore' 30 116 650 34 ([System.Drawing.Font]::new('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)) '#172440'
+Add-Label $form 'Choose an action, then select your existing game bin folder.' 32 155 650 25 $form.Font '#4E5D75'
+
+$fileCard = [System.Windows.Forms.Panel]::new()
+$fileCard.BackColor = [System.Drawing.Color]::White
+$fileCard.SetBounds(30, 194, 660, 88)
+$form.Controls.Add($fileCard)
+Add-Label $fileCard 'FILE TO INSTALL' 17 10 620 18 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#5F6F87'
+Add-Label $fileCard 'xinput1_4.dll' 16 29 230 26 ([System.Drawing.Font]::new('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)) '#172440'
+Add-Label $fileCard 'Unsigned DLL' 17 58 210 20 ([System.Drawing.Font]::new('Segoe UI', 8)) '#5F6F87'
+Add-Label $fileCard 'Existing different DLLs are backed up before replacement.' 250 35 395 24 $form.Font '#4E5D75'
+Add-Label $form 'The publisher reports the unlocks work in-game.' 32 296 650 25 $form.Font '#4E5D75'
+
+$install = [System.Windows.Forms.Button]::new()
 $install.Text = 'Install DLL'
-$install.SetBounds(18, 80, 190, 45)
+$install.SetBounds(30, 330, 260, 46)
+$install.Font = [System.Drawing.Font]::new('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+$install.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$install.FlatAppearance.BorderSize = 0
+$install.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#3157B7')
+$install.ForeColor = [System.Drawing.Color]::White
+$install.UseVisualStyleBackColor = $false
 $form.Controls.Add($install)
 
-$restore = New-Object System.Windows.Forms.Button
+$restore = [System.Windows.Forms.Button]::new()
 $restore.Text = 'Restore a backup'
-$restore.SetBounds(230, 80, 190, 45)
+$restore.SetBounds(304, 330, 220, 46)
+$restore.Font = [System.Drawing.Font]::new('Segoe UI', 10)
+$restore.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$restore.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
+$restore.BackColor = [System.Drawing.Color]::White
+$restore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$restore.UseVisualStyleBackColor = $false
 $form.Controls.Add($restore)
+
+$close = [System.Windows.Forms.Button]::new()
+$close.Text = 'Close'
+$close.SetBounds(538, 330, 152, 46)
+$close.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+$close.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
+$close.BackColor = [System.Drawing.Color]::White
+$close.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$close.UseVisualStyleBackColor = $false
+$form.Controls.Add($close)
+$form.CancelButton = $close
+Add-Label $form 'For CNF Larp, the selected bin folder must contain larp.exe.' 32 400 650 35 $form.Font '#5F6F87'
 
 function Select-GameBin {
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -83,5 +140,6 @@ $restore.Add_Click({
     }
 })
 
+$close.Add_Click({ $form.Close() })
 [void]$form.ShowDialog()
 $form.Dispose()

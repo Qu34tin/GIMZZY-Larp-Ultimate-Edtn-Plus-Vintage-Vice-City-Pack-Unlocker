@@ -2,12 +2,14 @@ Gimzzy Ultimate & Vintage Installer
 ==================================
 
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
-Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders,
-but the DLL's behavior in either game has not been independently verified.
+Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders.
+The publisher reports the unlocks work in-game; this has not been
+independently verified.
 
-The DLL is unsigned. Its publisher, origin, and unlock behavior have not been
-independently verified. A DLL can execute code when loaded. Use it only if
-you trust its source and are entitled to use the content.
+The DLL is unsigned, its source code is not included, and its origin and
+publisher have not been independently verified. No independent security
+review has been performed. A DLL can execute code when loaded. Use it only
+if you trust its source and are entitled to use the content.
 
 Keep all files in this folder together. Double-click
 "Install Gimzzy Ultimate and Vintage.cmd", choose "Install DLL", and select

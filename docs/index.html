@@ -12,89 +12,154 @@
   <meta property="og:description" content="An XInput DLL installer for Gimzzy-Larp and CNF Larp folders, with backup and restore.">
   <meta property="og:url" content="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
   <style>
-    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #100d20; color: #f7f1ff; }
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #172440; background: #f7f9fc; }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.65; }
-    a { color: #a4eff1; text-underline-offset: .2em; }
-    a:hover { color: #fff; }
-    a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-    .wrap { width: min(1050px, calc(100% - 40px)); margin: auto; }
-    header { border-bottom: 1px solid #49405a; }
-    .nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 0; }
-    .brand { color: #fff; font-weight: 800; letter-spacing: .08em; text-decoration: none; }
-    .nav a:not(.brand) { font-size: .9rem; }
-    .hero { padding: clamp(70px, 12vw, 130px) 0 70px; background: radial-gradient(ellipse at 75% 15%, #713363 0, transparent 48%), linear-gradient(160deg, #19132d, #100d20 75%); }
-    .eyebrow { color: #ffadd3; font-size: .82rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-    h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.1; max-width: 900px; margin: 18px 0 24px; letter-spacing: -.04em; }
-    .lead { max-width: 690px; color: #ddd1e6; font-size: 1.13rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-    .button { border: 1px solid #a4eff1; border-radius: 6px; color: #100d20; background: #a4eff1; font-weight: 750; padding: 12px 20px; text-decoration: none; }
-    .button:hover { background: #dcffff; color: #100d20; }
-    .button.secondary { background: transparent; color: #f7f1ff; border-color: #9d8da9; }
-    .button.secondary:hover { border-color: #fff; }
-    main { padding: 25px 0 80px; }
-    section { margin-top: 60px; }
-    h2 { font-size: 1.8rem; line-height: 1.2; margin-bottom: 18px; }
-    h3 { font-size: 1.05rem; }
-    .license-note { color: #ddd1e6; font-size: .95rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-    .card { padding: 20px; border: 1px solid #493e56; border-radius: 8px; background: #1b172b; }
-    .card h3 { margin-top: 0; color: #ffadd3; }
-    .card p { margin-bottom: 0; }
-    code { overflow-wrap: anywhere; color: #c9f6f7; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border-radius: 6px; background: #1b172b; }
-    footer { border-top: 1px solid #493e56; padding: 28px 0; color: #c9bdd0; }
-    @media (max-width: 520px) { .nav { align-items: flex-start; flex-direction: column; } .hero { padding-top: 70px; } }
+    a { color: #3157b7; text-underline-offset: .2em; }
+    a:hover { color: #172f78; }
+    a:focus-visible { outline: 3px solid #3157b7; outline-offset: 4px; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .skip { position: absolute; top: -50px; left: 16px; padding: 8px; background: white; z-index: 3; }
+    .skip:focus { top: 10px; }
+    header { background: #fff; border-bottom: 1px solid #e0e6f0; }
+    .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: #172440; text-decoration: none; font-weight: 750; line-height: 1.2; }
+    .mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #172440; color: #fff; font-size: .9rem; letter-spacing: .03em; }
+    .brand small { display: block; margin-top: 3px; color: #66748b; font-size: .73rem; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 26px; }
+    .nav-links a { color: #506079; text-decoration: none; font-size: .9rem; font-weight: 600; }
+    .nav-links a:hover { color: #3157b7; }
+    .hero { padding: clamp(52px, 8vw, 94px) 0 64px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(36px, 6vw, 80px); align-items: center; }
+    .eyebrow { margin: 0 0 16px; color: #3157b7; font-weight: 750; font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { font-size: clamp(2.35rem, 4.7vw, 4.05rem); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 22px; }
+    .lead { max-width: 650px; color: #53627a; font-size: 1.09rem; margin: 0; }
+    .license-note { margin-top: 24px; color: #53627a; font-size: .9rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 27px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 8px; background: #3157b7; color: #fff; text-decoration: none; font-weight: 700; }
+    .button:hover { background: #28499f; color: #fff; }
+    .text-link { font-weight: 650; text-decoration: none; }
+    .hero-note { margin: 15px 0 0; color: #6b7890; font-size: .83rem; }
+    .package { border: 1px solid #dfe6f1; border-radius: 16px; background: #fff; box-shadow: 0 18px 45px rgba(27, 44, 80, .07); overflow: hidden; }
+    .package-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 22px; border-bottom: 1px solid #edf0f5; }
+    .package-head strong { font-size: .95rem; }
+    .tag { padding: 4px 9px; border-radius: 5px; background: #eef2fa; color: #526786; font-size: .72rem; font-weight: 700; }
+    .package-body { padding: 22px; }
+    .file-row { display: flex; gap: 14px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid #edf0f5; }
+    .file-icon { display: grid; place-items: center; width: 45px; height: 50px; border: 1px solid #d7e0f0; border-radius: 8px; background: #f4f7fc; color: #3157b7; font-size: .72rem; font-weight: 800; }
+    .file-row strong, .file-row span { display: block; }
+    .file-row span { color: #6b7890; font-size: .82rem; }
+    .facts { margin: 18px 0 0; }
+    .facts div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; font-size: .88rem; }
+    .facts dt { color: #6b7890; }
+    .facts dd { margin: 0; text-align: right; font-weight: 650; }
+    .section { padding: 72px 0; }
+    .section + .section { border-top: 1px solid #e2e8f1; }
+    .section-kicker { color: #3157b7; font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { margin: 8px 0 12px; font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.2; letter-spacing: -.03em; }
+    .section-intro { max-width: 690px; color: #5b6b82; margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
+    .card { padding: 24px; border: 1px solid #e0e6f0; border-radius: 11px; background: #fff; }
+    .number { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #edf2ff; color: #3157b7; font-weight: 750; font-size: .86rem; }
+    h3 { margin: 18px 0 7px; font-size: 1rem; }
+    .card p { margin: 0; color: #5b6b82; font-size: .94rem; }
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; }
+    .detail { padding: 26px; border-radius: 11px; border: 1px solid #e0e6f0; background: #fff; }
+    .detail h3 { margin: 0 0 10px; }
+    .detail p { color: #5b6b82; margin: 0 0 14px; }
+    .detail p:last-child { margin-bottom: 0; }
+    code { overflow-wrap: anywhere; color: #293d62; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; border-radius: 6px; background: #f3f6fb; font-size: .78rem; }
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin-top: 28px; }
+    .faq h3 { margin: 0 0 7px; }
+    .faq p { margin: 0; color: #5b6b82; }
+    footer { border-top: 1px solid #e0e6f0; background: #fff; padding: 28px 0; color: #6b7890; font-size: .88rem; }
+    .footer-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    @media (max-width: 760px) { .hero-grid, .details-grid { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .nav-links a:not(:last-child) { display: none; } .hero { padding-bottom: 40px; } .section { padding: 52px 0; } }
+    @media (max-width: 520px) { .wrap { width: min(100% - 32px, 1120px); } .faq { grid-template-columns: 1fr; } .nav-links { gap: 12px; } .brand small { display: none; } }
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
     <nav class="wrap nav" aria-label="Main navigation">
-      <a class="brand" href="#top">GIMZZY-LARP</a>
-      <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">View repository</a>
+      <a class="brand" href="#top"><span class="mark">L</span><span>Larp Installer<small>Gimzzy-Larp &amp; CNF Larp</small></span></a>
+      <div class="nav-links">
+        <a href="#how-it-works">How it works</a>
+        <a href="#file-details">File details</a>
+        <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">View repository</a>
+      </div>
     </nav>
   </header>
-  <div class="hero" id="top">
-    <div class="wrap">
-      <span class="eyebrow">Windows installer &middot; Backup &amp; restore</span>
-      <h1>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</h1>
-      <p class="lead">An installer for the supplied <code>xinput1_4.dll</code>, intended to unlock the Ultimate Edition and Vintage Vice City Pack. Supports Gimzzy-Larp and CNF Larp folder layouts.</p>
-      <p class="license-note">Installer source is open source under MIT; the bundled XInput DLL is not covered by this license. <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/blob/main/LICENSE">Read the license</a>.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest">Download release</a>
-        <a class="button secondary" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker#installation">Read instructions</a>
+  <main id="main">
+    <div class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">Windows installer &middot; Backup &amp; restore</p>
+          <h1>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</h1>
+          <p class="lead">Install the supplied <code>xinput1_4.dll</code> for Gimzzy-Larp or CNF Larp. The installer preserves a different existing DLL and lets you restore a backup.</p>
+          <p class="license-note">Installer source is open source under MIT; the bundled XInput DLL is not covered by this license. <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/blob/main/LICENSE">Read the license</a>.</p>
+          <div class="actions">
+            <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest">Download from GitHub</a>
+            <a class="text-link" href="#how-it-works">See how it works &rarr;</a>
+          </div>
+          <p class="hero-note">Windows PowerShell 5.1 &middot; No automatic administrator elevation</p>
+        </div>
+        <aside class="package" aria-label="Package details">
+          <div class="package-head"><strong>What&rsquo;s included</strong><span class="tag">WINDOWS</span></div>
+          <div class="package-body">
+            <div class="file-row"><div class="file-icon">DLL</div><div><strong>xinput1_4.dll</strong><span>Supplied binary &middot; unsigned</span></div></div>
+            <dl class="facts">
+              <div><dt>Installer</dt><dd>PowerShell scripts</dd></div>
+              <div><dt>Destination</dt><dd>Existing game bin folder</dd></div>
+              <div><dt>Existing file</dt><dd>Backed up if different</dd></div>
+              <div><dt>DLL source</dt><dd>Not included</dd></div>
+            </dl>
+          </div>
+        </aside>
       </div>
     </div>
-  </div>
-  <main class="wrap">
-    <section id="installation">
-      <h2>Install the Larp XInput DLL</h2>
+    <section class="section wrap" id="how-it-works">
+      <span class="section-kicker">Getting started</span>
+      <h2>Three steps, with a way back.</h2>
+      <p class="section-intro">The installer does not create a game installation. You choose the existing folder and confirm before any file is replaced.</p>
       <div class="grid">
-        <div class="card"><h3>1. Download</h3><p>Download and extract the installer ZIP from the latest GitHub release. Keep its files together.</p></div>
-        <div class="card"><h3>2. Select your folder</h3><p>Close the game, run the launcher, choose Install DLL, and select your existing game <code>bin</code> folder. For CNF Larp, it must contain <code>larp.exe</code>.</p></div>
-        <div class="card"><h3>3. Confirm</h3><p>Confirm the destination. A different existing DLL is backed up before replacement.</p></div>
+        <div class="card"><span class="number">01</span><h3>Download and extract</h3><p>Get the installer ZIP from the latest GitHub release. Keep all extracted files together.</p></div>
+        <div class="card"><span class="number">02</span><h3>Choose your game folder</h3><p>Close the game, run the launcher, and select the existing <code>bin</code> folder. CNF Larp&rsquo;s folder must contain <code>larp.exe</code>.</p></div>
+        <div class="card"><span class="number">03</span><h3>Confirm the install</h3><p>A different existing DLL is saved as a uniquely named backup before replacement. You can restore it later.</p></div>
       </div>
-      <p>Requires Windows PowerShell 5.1 and permission to write to the selected folder. The installer does not automatically request administrator access.</p>
     </section>
-    <section id="backup">
-      <h2>Backups and restore</h2>
-      <p>The installer saves an existing different <code>xinput1_4.dll</code> as a uniquely named backup in the same folder. To restore one, close the game, run the launcher, choose <strong>Restore a backup</strong>, and select the backup. The current DLL is saved before replacement. If no DLL was present initially, no backup is created.</p>
+    <section class="section wrap" id="file-details">
+      <span class="section-kicker">Transparency</span>
+      <h2>Know what you&rsquo;re installing.</h2>
+      <p class="section-intro">The installer scripts are available to inspect. The DLL itself is an unsigned binary and its source is not included.</p>
+      <div class="details-grid">
+        <div class="detail">
+          <h3>Verify the file</h3>
+          <p>The installer checks the supplied DLL against this SHA-256 hash:</p>
+          <pre><code>9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF</code></pre>
+          <p>A matching hash identifies the documented file; it does not establish its origin or safety. The release also includes a checksum for the installer ZIP.</p>
+          <a class="text-link" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker#verify-the-dll">Read verification steps &rarr;</a>
+        </div>
+        <div class="detail">
+          <h3>Backups and restore</h3>
+          <p>Backups stay in the selected <code>bin</code> folder. Choose <strong>Restore a backup</strong> in the launcher to restore one; the current DLL is backed up before replacement.</p>
+          <p>If there was no DLL before installation, no backup is created. There is no automatic uninstall.</p>
+          <a class="text-link" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker#backups-and-restore">Read backup instructions &rarr;</a>
+        </div>
+      </div>
     </section>
-    <section id="verification">
-      <h2>Verify the supplied DLL</h2>
-      <p>The installer's expected SHA-256 hash is:</p>
-      <pre><code>9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF</code></pre>
-      <p>Compare the extracted DLL with <code>Get-FileHash -LiteralPath '.\xinput1_4.dll' -Algorithm SHA256</code> in PowerShell. A matching hash identifies the documented file; it does not establish its origin or safety. The release also includes a checksum for the installer ZIP.</p>
-    </section>
-    <section id="questions">
-      <h2>Common questions</h2>
-      <div class="grid">
-        <div class="card"><h3>What does this install?</h3><p>The installer copies the supplied XInput DLL into a Gimzzy-Larp or CNF Larp bin folder. The claimed unlocks have not been independently tested in either game.</p></div>
-        <div class="card"><h3>Can I inspect it?</h3><p>The PowerShell installer scripts are available in the repository. The bundled DLL is distributed without source code.</p></div>
-        <div class="card"><h3>What if my folder is rejected?</h3><p>Select the existing game <code>bin</code> folder. For CNF Larp it must contain <code>larp.exe</code>. See the repository for detailed instructions and troubleshooting.</p></div>
+    <section class="section wrap" id="questions">
+      <span class="section-kicker">Questions</span>
+      <h2>Good to know.</h2>
+      <div class="faq">
+        <div><h3>What does this install?</h3><p>The supplied XInput DLL, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The publisher reports the unlocks work in-game; this has not been independently tested.</p></div>
+        <div><h3>Can I inspect the installer?</h3><p>Yes. The launcher and PowerShell scripts are in the repository. The bundled DLL is distributed without source code.</p></div>
+        <div><h3>What if my folder is rejected?</h3><p>Select the existing game <code>bin</code> folder. For CNF Larp it must contain <code>larp.exe</code>.</p></div>
+        <div><h3>Does this modify Windows?</h3><p>The launcher uses an execution-policy bypass for its PowerShell process; it does not change the system execution policy.</p></div>
       </div>
     </section>
   </main>
-  <footer><div class="wrap">GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker &middot; <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">Source and documentation</a></div></footer>
+  <footer><div class="wrap footer-row"><span>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</span><a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">Source and documentation</a></div></footer>
 </body>
 </html>
