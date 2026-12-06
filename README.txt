@@ -1,9 +1,9 @@
 Gimzzy Ultimate & Vintage Installer
 ==================================
 
-CONTROLLER BETA: A previous experimental build was reported to crash the
-game. This build is not verified in-game and may also crash or affect
-unlocks. See "Experimental XInput Proxy\README.md" for testing and recovery.
+CONTROLLER BETA: The previous beta was reported to work, but an earlier
+build crashed. This normal-launch integration has not been tested in-game
+and may crash or affect unlocks.
 
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
 Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders.
@@ -15,24 +15,40 @@ publisher have not been independently verified. No independent security
 review has been performed. A DLL can execute code when loaded. Use it only
 if you trust its source and are entitled to use the content.
 
-Keep all files in this folder together. Double-click
-"Install Gimzzy Ultimate and Vintage.cmd", choose "Install DLL", and select
-the existing game bin folder. For CNF Larp, select the bin folder containing
-larp.exe. Confirm the destination to install the supplied xinput1_4.dll.
+Extract the full package and keep its files together. Close the game.
+Double-click "Install Gimzzy Ultimate and Vintage.cmd", choose "Install +
+controller", select the existing game bin folder, and enter the joystick
+number used with the working beta. For CNF Larp, select the bin folder
+containing larp.exe. If unsure of the number, connect the controller and run
+"Controller Diagnostic\Check controller.cmd", then move the controls and
+use the Joystick number with changing readings. Confirm the installation.
+Afterwards, launch normally using your existing play.cmd.
+
+The installer saves the joystick number in gimzzy_controller_slot.txt and
+the supplied unlocker as unlocker_original.dll beside the proxy in bin.
+It refuses to overwrite a different companion. It never changes play.cmd.
+Run the installer again to change the number; restart the game afterwards.
+Slot numbers can change when devices are reconnected.
 
 If a different xinput1_4.dll already exists, the installer saves it in the
 same bin folder as xinput1_4.dll.backup- followed by a unique identifier.
 If the DLL is already identical, nothing is changed.
 
-To restore a backup, start the launcher, choose "Restore a backup", select
+To restore a backup, start the installer, choose "Restore a backup", select
 the same bin folder, and select the backup you want to restore. The current
 DLL is backed up before it is replaced. Backups remain in the bin folder.
+To restore the supplied unlocker instead, choose "Restore original unlocker".
+The companion and controller slot file remain but are unused by the restored
+unlocker. Changed controller slot files are backed up in the same folder.
+If installation fails, the companion or slot file may already be present.
+The error reports the slot backup path when a previous slot file was changed;
+use the installer to restore the previous DLL, or restore that slot backup
+manually if needed.
 
-If there was no previous DLL, choose "Disable unlocker" to move the
-installed unlocker DLL to a backup. Use "Restore a backup" to undo this.
-Only the exact bundled DLL can be disabled. If an earlier DLL existed,
+Only the exact bundled unlocker DLL can be disabled with "Disable unlocker";
+that option does not remove the controller proxy. If an earlier DLL existed,
 restore its backup instead. Disabling may remove the unlocks or prevent the
-game from starting; it is not a confirmed controller fix.
+game from starting.
 
 For controller problems, one player reported a temporary workaround using
 DualShock4 emulator 2.2 to present an Xbox controller as a virtual DS4:

@@ -27,6 +27,43 @@ static SRWLOCK state_lock = SRWLOCK_INIT;
 static XINPUT_GAMEPAD last_pad;
 static DWORD packet;
 static BOOL have_last_pad;
+static INIT_ONCE config_once = INIT_ONCE_STATIC_INIT;
+static BOOL configured_slot_available;
+static DWORD configured_slot;
+
+static BOOL CALLBACK load_config(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    WCHAR path[32768], *slash;
+    HMODULE self;
+    DWORD length, count;
+    char text[4];
+    HANDLE file;
+    DWORD slot = 0;
+    (void)once; (void)parameter; (void)context;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)&load_config, &self)) return TRUE;
+    length = GetModuleFileNameW(self, path, ARRAYSIZE(path));
+    if (!length || length >= ARRAYSIZE(path)) return TRUE;
+    slash = wcsrchr(path, L'\\');
+    if (!slash) return TRUE;
+    slash[1] = L'\0';
+    if (FAILED(StringCchCatW(path, ARRAYSIZE(path), L"gimzzy_controller_slot.txt"))) return TRUE;
+    file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                       NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) return TRUE;
+    if (!ReadFile(file, text, sizeof(text), &count, NULL)) count = 0;
+    CloseHandle(file);
+    if (count < 1 || count > 3) return TRUE;
+    for (DWORD i = 0; i < count; ++i) {
+        if (text[i] < '0' || text[i] > '9') return TRUE;
+        slot = slot * 10 + (DWORD)(text[i] - '0');
+    }
+    if (slot > 255) return TRUE;
+    configured_slot = slot;
+    configured_slot_available = TRUE;
+    return TRUE;
+}
 
 static BOOL CALLBACK load_original(PINIT_ONCE once, PVOID parameter, PVOID *context)
 {
@@ -59,11 +96,19 @@ static BOOL read_fallback(XINPUT_GAMEPAD *pad, JOYCAPSW *capabilities)
     unsigned long index;
     JOYCAPSW caps;
     JOYINFOEX joy;
-    if (!len || len >= ARRAYSIZE(text)) return FALSE;
-    for (DWORD i = 0; i < len; ++i)
-        if (text[i] < L'0' || text[i] > L'9') return FALSE;
-    index = wcstoul(text, &end, 10);
-    if (*end || index >= joyGetNumDevs()) return FALSE;
+    if (len) {
+        if (len >= ARRAYSIZE(text)) return FALSE;
+        for (DWORD i = 0; i < len; ++i)
+            if (text[i] < L'0' || text[i] > L'9') return FALSE;
+        index = wcstoul(text, &end, 10);
+        if (*end) return FALSE;
+    }
+    else {
+        InitOnceExecuteOnce(&config_once, load_config, NULL, NULL);
+        if (!configured_slot_available) return FALSE;
+        index = configured_slot;
+    }
+    if (index >= joyGetNumDevs()) return FALSE;
     memset(&caps, 0, sizeof(caps));
     memset(&joy, 0, sizeof(joy));
     joy.dwSize = sizeof(joy);
