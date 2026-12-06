@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</title>
+  <meta name="description" content="Windows installer for the GIMZZY-Larp Ultimate Edition and Vintage Vice City Pack unlock DLL, with file backup and restore.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker">
+  <meta property="og:description" content="A Windows installer for the supplied XInput DLL, with backup and restore.">
+  <meta property="og:url" content="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #100d20; color: #f7f1ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.65; }
+    a { color: #a4eff1; text-underline-offset: .2em; }
+    a:hover { color: #fff; }
+    a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+    .wrap { width: min(1050px, calc(100% - 40px)); margin: auto; }
+    header { border-bottom: 1px solid #49405a; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 0; }
+    .brand { color: #fff; font-weight: 800; letter-spacing: .08em; text-decoration: none; }
+    .nav a:not(.brand) { font-size: .9rem; }
+    .hero { padding: clamp(70px, 12vw, 130px) 0 70px; background: radial-gradient(ellipse at 75% 15%, #713363 0, transparent 48%), linear-gradient(160deg, #19132d, #100d20 75%); }
+    .eyebrow { color: #ffadd3; font-size: .82rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.1; max-width: 900px; margin: 18px 0 24px; letter-spacing: -.04em; }
+    .lead { max-width: 690px; color: #ddd1e6; font-size: 1.13rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .button { border: 1px solid #a4eff1; border-radius: 6px; color: #100d20; background: #a4eff1; font-weight: 750; padding: 12px 20px; text-decoration: none; }
+    .button:hover { background: #dcffff; color: #100d20; }
+    .button.secondary { background: transparent; color: #f7f1ff; border-color: #9d8da9; }
+    .button.secondary:hover { border-color: #fff; }
+    main { padding: 25px 0 80px; }
+    section { margin-top: 60px; }
+    h2 { font-size: 1.8rem; line-height: 1.2; margin-bottom: 18px; }
+    h3 { font-size: 1.05rem; }
+    .notice { border-left: 4px solid #ffb389; background: #342637; border-radius: 4px; padding: 18px 22px; color: #ffedf1; }
+    .notice strong { color: #ffd1b6; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+    .card { padding: 20px; border: 1px solid #493e56; border-radius: 8px; background: #1b172b; }
+    .card h3 { margin-top: 0; color: #ffadd3; }
+    .card p { margin-bottom: 0; }
+    code { overflow-wrap: anywhere; color: #c9f6f7; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; border-radius: 6px; background: #1b172b; }
+    footer { border-top: 1px solid #493e56; padding: 28px 0; color: #c9bdd0; }
+    @media (max-width: 520px) { .nav { align-items: flex-start; flex-direction: column; } .hero { padding-top: 70px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="#top">GIMZZY-LARP</a>
+      <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">View repository</a>
+    </nav>
+  </header>
+  <div class="hero" id="top">
+    <div class="wrap">
+      <span class="eyebrow">Windows installer &middot; Backup &amp; restore</span>
+      <h1>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</h1>
+      <p class="lead">An installer for the supplied <code>xinput1_4.dll</code>, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest">Download release</a>
+        <a class="button secondary" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker#installation">Read instructions</a>
+      </div>
+    </div>
+  </div>
+  <main class="wrap">
+    <section aria-label="Important safety information">
+      <div class="notice"><strong>Before downloading:</strong> The DLL is unsigned. Its publisher, origin, and claimed unlock behavior have not been independently verified. A DLL can execute code when loaded. Use it only if you trust its source and are entitled to use the content.</div>
+    </section>
+    <section id="installation">
+      <h2>Install the Gimzzy-Larp XInput DLL</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Download</h3><p>Download and extract the installer ZIP from the latest GitHub release. Keep its files together.</p></div>
+        <div class="card"><h3>2. Select your folder</h3><p>Close the game, run the launcher, choose Install DLL, and select your existing <code>Gimzzy-Larp\bin</code> folder.</p></div>
+        <div class="card"><h3>3. Confirm</h3><p>Confirm the destination. A different existing DLL is backed up before replacement.</p></div>
+      </div>
+      <p>Requires Windows PowerShell 5.1 and permission to write to the selected folder. The installer does not automatically request administrator access.</p>
+    </section>
+    <section id="backup">
+      <h2>Backups and restore</h2>
+      <p>The installer saves an existing different <code>xinput1_4.dll</code> as a uniquely named backup in the same folder. To restore one, close the game, run the launcher, choose <strong>Restore a backup</strong>, and select the backup. The current DLL is saved before replacement. If no DLL was present initially, no backup is created.</p>
+    </section>
+    <section id="verification">
+      <h2>Verify the supplied DLL</h2>
+      <p>The installer's expected SHA-256 hash is:</p>
+      <pre><code>9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF</code></pre>
+      <p>Compare the extracted DLL with <code>Get-FileHash -LiteralPath '.\xinput1_4.dll' -Algorithm SHA256</code> in PowerShell. A matching hash identifies the documented file; it does not establish its origin or safety. The release also includes a checksum for the installer ZIP.</p>
+    </section>
+    <section id="questions">
+      <h2>Common questions</h2>
+      <div class="grid">
+        <div class="card"><h3>What does this install?</h3><p>The installer copies the supplied XInput DLL into an existing Gimzzy-Larp bin folder. The claimed Ultimate Edition and Vintage Vice City Pack unlocks have not been independently tested.</p></div>
+        <div class="card"><h3>Can I inspect it?</h3><p>The PowerShell installer scripts are available in the repository. The bundled DLL is distributed without source code.</p></div>
+        <div class="card"><h3>What if my folder is rejected?</h3><p>Select the <code>bin</code> folder directly inside <code>Gimzzy-Larp</code>. See the repository for detailed instructions and troubleshooting.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker &middot; <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">Source and documentation</a></div></footer>
+</body>
+</html>
