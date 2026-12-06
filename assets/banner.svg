@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title description">
+  <title id="title">GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</title>
+  <desc id="description">A neon sunset over a stylized city skyline.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#18103d"/>
+      <stop offset=".58" stop-color="#582875"/>
+      <stop offset="1" stop-color="#ec7da0"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffe4a8"/>
+      <stop offset="1" stop-color="#fb668e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" fill="url(#sky)"/>
+  <circle cx="600" cy="210" r="135" fill="url(#sun)" opacity=".86"/>
+  <g stroke="#c65589" stroke-width="8" opacity=".8">
+    <path d="M470 237h260 M479 258h242 M494 279h212 M521 300h158"/>
+  </g>
+  <path d="M0 278h44v-49h29v-29h35v78h38v-96h39v96h26v-42h39v42h49v-66h40v66h34v-34h31v34h44v-52h36v52h260v-52h36v52h44v-34h31v34h34v-66h40v66h49v-42h39v42h26v-96h39v96h38v-78h35v29h29v49h44v82H0z" fill="#160f33"/>
+  <path d="M0 311h1200v49H0z" fill="#100b29"/>
+  <path d="M0 323h1200 M0 340h1200" stroke="#e465b1" stroke-width="2" opacity=".55"/>
+  <g fill="#100b29">
+    <path d="M120 328c15-67 13-118 6-154l11-2c10 51 9 104-3 156z"/>
+    <path d="M132 177c-44-31-68-22-81-7 32-10 48-5 70 11-37-15-59-3-69 15 26-10 48-8 71-9-24 13-31 31-26 48 9-17 19-28 34-40 16 15 26 26 31 45 9-20 1-41-22-54 25 0 43 2 62 15-7-21-26-35-61-21 25-18 44-23 74-15-16-16-45-24-83 12z"/>
+    <path d="M1071 328c-15-67-13-118-6-154l-11-2c-10 51-9 104 3 156z"/>
+    <path d="M1059 177c44-31 68-22 81-7-32-10-48-5-70 11 37-15 59-3 69 15-26-10-48-8-71-9 24 13 31 31 26 48-9-17-19-28-34-40-16 15-26 26-31 45-9-20-1-41 22-54-25 0-43 2-62 15 7-21 26-35 61-21-25-18-44-23-74-15 16-16 45-24 83 12z"/>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="600" y="71" fill="#fcb7e1" font-size="24" letter-spacing="8">GIMZZY-LARP</text>
+    <text x="600" y="133" fill="#ffffff" font-size="43" letter-spacing="2">ULTIMATE EDTN + VINTAGE</text>
+    <text x="600" y="181" fill="#ffffff" font-size="39" letter-spacing="2">VICE CITY PACK</text>
+    <text x="600" y="221" fill="#5c174e" font-size="23" letter-spacing="11">UNLOCKER</text>
+  </g>
+</svg>

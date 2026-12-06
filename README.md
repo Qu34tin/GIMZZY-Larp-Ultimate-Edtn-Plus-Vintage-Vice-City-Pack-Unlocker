@@ -1,6 +1,8 @@
-# Gimzzy Ultimate & Vintage Installer
+# GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker
 
-A small Windows installer for the bundled `xinput1_4.dll`, intended to unlock the Ultimate Edition and the Vintage Vice City Pack in Gimzzy-Larp. It installs the DLL into an existing `Gimzzy-Larp\bin` folder and lets you restore a previous DLL from a backup.
+![Neon sunset above a city skyline](assets/banner.svg)
+
+A Windows installer for the bundled `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp. Install it into your existing `Gimzzy-Larp\bin` folder, with backups and restore included.
 
 ## Install
 
