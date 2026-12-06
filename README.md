@@ -1,12 +1,12 @@
 # GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker
 
-> **Controller beta:** The previous beta was reported to work, but an earlier build crashed. This normal-launch integration has not been tested in-game and may still crash or affect unlocks. See [beta instructions](Experimental%20XInput%20Proxy/README.md).
+> **Single-file controller beta:** The alpha was reported to work; the new single-file packaging has not been tested in-game. An earlier experimental build crashed, and this beta may still crash or affect unlocks. See [beta instructions](Experimental%20XInput%20Proxy/README.md).
 
 ![Larp installer project banner](assets/banner.svg)
 
 A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The publisher reports that the unlocks work in-game; this has not been independently verified.
 
-[Download latest release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) · [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/) · [Installation](#installation) · [Backups and restore](#backups-and-restore) · [Verify the DLL](#verify-the-dll)
+[Download single-file beta](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/tag/v1.3.1-beta.1) · [Stable release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) · [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/) · [Installation](#installation) · [Backups and restore](#backups-and-restore) · [Verify the DLL](#verify-the-dll)
 
 > The bundled DLL is unsigned, its source code is not included, and its origin and publisher have not been independently verified. The publisher reports the unlocks work in-game; no independent security review has been performed. A DLL can execute code when loaded. Use it only if you trust its source and are entitled to use the content.
 
@@ -22,12 +22,12 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 
 ## Installation
 
-1. Extract the complete installer package, keeping its files together. A repository source ZIP does not include the compiled controller proxy.
-2. Close the game, then double-click `Install Gimzzy Ultimate and Vintage.cmd`.
-3. Choose **Install + controller**, select your existing game `bin` folder, and enter the joystick number used with the working beta. For CNF Larp, select the `bin` folder containing `larp.exe`. If unsure of the number, run `Controller Diagnostic\Check controller.cmd` and identify the joystick whose readings change as you move the controls.
+1. Download `Gimzzy-Controller-Installer-v1.3.1-beta.1.exe` from the beta release. The other release files are not needed to install.
+2. Close the game, then double-click the downloaded installer.
+3. Choose **Install + controller**, select your existing game `bin` folder, and enter the joystick number used with the working alpha. For CNF Larp, select the `bin` folder containing `larp.exe`. If unsure, choose **Check controller** and identify the joystick whose readings change as you move the controls.
 4. Confirm installation, then launch using your existing `play.cmd`. No driver or launcher modification is required.
 
-The launcher uses `-ExecutionPolicy Bypass` for its PowerShell process; it does not change the system execution policy. You can inspect the [launcher](Install%20Gimzzy%20Ultimate%20and%20Vintage.cmd), [interface](Installer.ps1), and [file operations](InstallerCore.ps1) before running them. The installer scripts do not download files from the internet; this is not a statement about the behavior of the DLL.
+The single executable is unsigned and may trigger Windows security warnings. It unpacks its files into a temporary directory, runs the interface, and removes those temporary files afterwards. It uses `-ExecutionPolicy Bypass` only for its PowerShell process; it does not change the system execution policy. You can inspect the [wrapper](Standalone%20Installer/Installer.c), [interface](Installer.ps1), and [file operations](InstallerCore.ps1). The installer does not download files from the internet; this is not a statement about the behavior of the DLL.
 
 ## Backups and restore
 

@@ -131,7 +131,7 @@ function Select-ControllerSlot {
     $slotForm.MinimizeBox = $false
     $slotForm.Font = $form.Font
     Add-Label $slotForm 'Choose the joystick number used by your working beta.' 15 15 460 25 $slotForm.Font '#172440'
-    Add-Label $slotForm 'Usually 0. If unsure, run the included controller diagnostic.' 15 43 460 25 $slotForm.Font '#4E5D75'
+    Add-Label $slotForm 'Usually 0. Use Check controller if you are unsure.' 15 43 460 25 $slotForm.Font '#4E5D75'
     $number = [System.Windows.Forms.NumericUpDown]::new()
     $number.SetBounds(18, 79, 120, 25)
     $number.Minimum = 0
@@ -139,6 +139,20 @@ function Select-ControllerSlot {
     $existing = Get-ControllerSlot -Bin $Bin
     if ($null -ne $existing) { $number.Value = $existing }
     $slotForm.Controls.Add($number)
+    $diagnostic = [System.Windows.Forms.Button]::new()
+    $diagnostic.Text = 'Check controller'
+    $diagnostic.SetBounds(160, 76, 150, 31)
+    $diagnostic.Add_Click({
+        try {
+            $check = Join-Path $PSScriptRoot 'Controller Diagnostic\Check controller.cmd'
+            if (-not [System.IO.File]::Exists($check)) { throw 'The controller diagnostic is missing from this package.' }
+            Start-Process -FilePath $check -ErrorAction Stop | Out-Null
+        }
+        catch {
+            [System.Windows.Forms.MessageBox]::Show($slotForm, $_.Exception.Message, 'Cannot start controller check', 'OK', 'Error') | Out-Null
+        }
+    })
+    $slotForm.Controls.Add($diagnostic)
     $ok = [System.Windows.Forms.Button]::new()
     $ok.Text = 'Continue'
     $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK

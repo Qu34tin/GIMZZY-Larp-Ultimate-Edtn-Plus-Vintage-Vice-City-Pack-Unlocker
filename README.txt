@@ -1,9 +1,9 @@
 Gimzzy Ultimate & Vintage Installer
 ==================================
 
-CONTROLLER BETA: The previous beta was reported to work, but an earlier
-build crashed. This normal-launch integration has not been tested in-game
-and may crash or affect unlocks.
+CONTROLLER BETA: The alpha was reported to work, but an earlier build
+crashed. This single-file packaging has not been tested in-game and may
+crash or affect unlocks.
 
 The bundled DLL is intended to unlock the Ultimate Edition and the Vintage
 Vice City Pack. The installer supports Gimzzy-Larp and CNF Larp folders.
@@ -15,14 +15,14 @@ publisher have not been independently verified. No independent security
 review has been performed. A DLL can execute code when loaded. Use it only
 if you trust its source and are entitled to use the content.
 
-Extract the full package and keep its files together. Close the game.
-Double-click "Install Gimzzy Ultimate and Vintage.cmd", choose "Install +
-controller", select the existing game bin folder, and enter the joystick
-number used with the working beta. For CNF Larp, select the bin folder
-containing larp.exe. If unsure of the number, connect the controller and run
-"Controller Diagnostic\Check controller.cmd", then move the controls and
+Download only "Gimzzy-Controller-Installer-v1.3.1-beta.1.exe" from the beta
+release. Close the game, open the installer, choose "Install + controller",
+select the existing game bin folder, and enter the joystick number used with
+the working alpha. For CNF Larp, select the bin folder containing larp.exe.
+If unsure of the number, select "Check controller", move the controls, and
 use the Joystick number with changing readings. Confirm the installation.
-Afterwards, launch normally using your existing play.cmd.
+Afterwards, launch normally using your existing play.cmd. The executable is
+unsigned and may trigger Windows security warnings.
 
 The installer saves the joystick number in gimzzy_controller_slot.txt and
 the supplied unlocker as unlocker_original.dll beside the proxy in bin.
