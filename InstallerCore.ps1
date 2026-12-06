@@ -2,12 +2,14 @@ function Get-GameBin {
     param([Parameter(Mandatory = $true)][string]$Path)
 
     if (-not [System.IO.Directory]::Exists($Path)) {
-        throw 'Choose an existing Gimzzy-Larp\bin folder.'
+        throw 'Choose an existing Gimzzy-Larp or CNF Larp bin folder.'
     }
 
     $directory = [System.IO.DirectoryInfo]::new([System.IO.Path]::GetFullPath($Path))
-    if ($directory.Name -ine 'bin' -or $null -eq $directory.Parent -or $directory.Parent.Name -ine 'Gimzzy-Larp') {
-        throw 'The selected folder must be the bin folder inside Gimzzy-Larp.'
+    $isGimzzy = $null -ne $directory.Parent -and $directory.Parent.Name -ieq 'Gimzzy-Larp'
+    $hasLarpExe = [System.IO.File]::Exists([System.IO.Path]::Combine($directory.FullName, 'larp.exe'))
+    if ($directory.Name -ine 'bin' -or (-not $isGimzzy -and -not $hasLarpExe)) {
+        throw 'Select the Gimzzy-Larp bin folder or a Larp bin folder containing larp.exe.'
     }
     return $directory.FullName
 }

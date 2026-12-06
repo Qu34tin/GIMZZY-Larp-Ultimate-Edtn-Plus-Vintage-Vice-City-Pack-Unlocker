@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</title>
-  <meta name="description" content="Windows installer for the GIMZZY-Larp Ultimate Edition and Vintage Vice City Pack unlock DLL, with file backup and restore.">
+  <meta name="description" content="Windows installer for the Ultimate Edition and Vintage Vice City Pack unlock DLL, supporting Gimzzy-Larp and CNF Larp folders with backup and restore.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker">
-  <meta property="og:description" content="A Windows installer for the supplied XInput DLL, with backup and restore.">
+  <meta property="og:description" content="An XInput DLL installer for Gimzzy-Larp and CNF Larp folders, with backup and restore.">
   <meta property="og:url" content="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
   <style>
     :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #100d20; color: #f7f1ff; }
@@ -59,7 +59,7 @@
     <div class="wrap">
       <span class="eyebrow">Windows installer &middot; Backup &amp; restore</span>
       <h1>GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</h1>
-      <p class="lead">An installer for the supplied <code>xinput1_4.dll</code>, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp.</p>
+      <p class="lead">An installer for the supplied <code>xinput1_4.dll</code>, intended to unlock the Ultimate Edition and Vintage Vice City Pack. Supports Gimzzy-Larp and CNF Larp folder layouts.</p>
       <div class="notice"><strong>Before downloading:</strong> The DLL is unsigned. Its publisher, origin, and claimed unlock behavior have not been independently verified. A DLL can execute code when loaded. Use it only if you trust its source and are entitled to use the content.</div>
       <div class="actions">
         <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest">Download release</a>
@@ -69,10 +69,10 @@
   </div>
   <main class="wrap">
     <section id="installation">
-      <h2>Install the Gimzzy-Larp XInput DLL</h2>
+      <h2>Install the Larp XInput DLL</h2>
       <div class="grid">
         <div class="card"><h3>1. Download</h3><p>Download and extract the installer ZIP from the latest GitHub release. Keep its files together.</p></div>
-        <div class="card"><h3>2. Select your folder</h3><p>Close the game, run the launcher, choose Install DLL, and select your existing <code>Gimzzy-Larp\bin</code> folder.</p></div>
+        <div class="card"><h3>2. Select your folder</h3><p>Close the game, run the launcher, choose Install DLL, and select your existing game <code>bin</code> folder. For CNF Larp, it must contain <code>larp.exe</code>.</p></div>
         <div class="card"><h3>3. Confirm</h3><p>Confirm the destination. A different existing DLL is backed up before replacement.</p></div>
       </div>
       <p>Requires Windows PowerShell 5.1 and permission to write to the selected folder. The installer does not automatically request administrator access.</p>
@@ -90,9 +90,9 @@
     <section id="questions">
       <h2>Common questions</h2>
       <div class="grid">
-        <div class="card"><h3>What does this install?</h3><p>The installer copies the supplied XInput DLL into an existing Gimzzy-Larp bin folder. The claimed Ultimate Edition and Vintage Vice City Pack unlocks have not been independently tested.</p></div>
+        <div class="card"><h3>What does this install?</h3><p>The installer copies the supplied XInput DLL into a Gimzzy-Larp or CNF Larp bin folder. The claimed unlocks have not been independently tested in either game.</p></div>
         <div class="card"><h3>Can I inspect it?</h3><p>The PowerShell installer scripts are available in the repository. The bundled DLL is distributed without source code.</p></div>
-        <div class="card"><h3>What if my folder is rejected?</h3><p>Select the <code>bin</code> folder directly inside <code>Gimzzy-Larp</code>. See the repository for detailed instructions and troubleshooting.</p></div>
+        <div class="card"><h3>What if my folder is rejected?</h3><p>Select the existing game <code>bin</code> folder. For CNF Larp it must contain <code>larp.exe</code>. See the repository for detailed instructions and troubleshooting.</p></div>
       </div>
     </section>
   </main>

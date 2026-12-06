@@ -2,7 +2,7 @@
 
 ![Neon sunset above a city skyline](assets/banner.svg)
 
-A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack in Gimzzy-Larp. The installer places the DLL in your existing game folder and can restore previous DLL backups.
+A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The DLL's behavior in either game has not been independently verified.
 
 [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/)
 
@@ -15,7 +15,7 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 | | |
 | --- | --- |
 | **Platform** | Windows with Windows PowerShell 5.1 |
-| **Destination** | An existing `Gimzzy-Larp\bin` folder |
+| **Destination** | An existing `Gimzzy-Larp\bin` or CNF Larp `bin` folder |
 | **Installer** | PowerShell scripts and a double-clickable launcher |
 | **Backups** | Existing different DLLs are preserved before replacement |
 | **Privileges** | No automatic administrator elevation; write access is required |
@@ -24,7 +24,7 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 
 1. Download the installer ZIP from the [latest release](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) and extract it, keeping the files together. Alternatively, download this repository as a ZIP.
 2. Close the game, then double-click `Install Gimzzy Ultimate and Vintage.cmd`.
-3. Choose **Install DLL**, select your existing `Gimzzy-Larp\bin` folder, and confirm.
+3. Choose **Install DLL**, select your existing game `bin` folder, and confirm. For CNF Larp, select the `bin` folder containing `larp.exe`.
 4. Read the result message. It reports whether the DLL was installed, already matched, or an error occurred.
 
 The launcher uses `-ExecutionPolicy Bypass` for its PowerShell process; it does not change the system execution policy. You can inspect the [launcher](Install%20Gimzzy%20Ultimate%20and%20Vintage.cmd), [interface](Installer.ps1), and [file operations](InstallerCore.ps1) before running them. The installer scripts do not download files from the internet; this is not a statement about the behavior of the DLL.
@@ -36,7 +36,7 @@ If a different `xinput1_4.dll` already exists, it is saved in the same `bin` fol
 To restore a backup:
 
 1. Close the game and run the launcher.
-2. Choose **Restore a backup** and select the same `Gimzzy-Larp\bin` folder.
+2. Choose **Restore a backup** and select the same game `bin` folder.
 3. Select the backup you want and confirm. The current DLL is backed up before it is replaced.
 
 Backups remain in the `bin` folder. There is no automatic uninstall. If there was no DLL before installation, there is no previous file to restore.
@@ -59,7 +59,7 @@ The hash checks whether the file matches the one documented here; it does **not*
 
 ## Troubleshooting
 
-- **Folder rejected:** Select the existing `bin` folder directly inside `Gimzzy-Larp`, not the game root.
+- **Folder rejected:** Select the existing `bin` folder, not the game root. For CNF Larp it must contain `larp.exe`.
 - **Permission or file-in-use error:** Close the game and use an account with permission to write to the selected folder.
 - **DLL already installed:** Its contents match the bundled file, so the installer leaves it unchanged.
 - **Backup not shown:** Select the same `bin` folder where the installer created the backup.

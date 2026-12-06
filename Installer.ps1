@@ -12,7 +12,7 @@ $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
 
 $label = New-Object System.Windows.Forms.Label
-$label.Text = "Choose an action, then select your existing Gimzzy-Larp\bin folder.`nExisting DLLs are backed up before replacement."
+$label.Text = "Select the bin folder for Gimzzy-Larp or CNF Larp.`nExisting DLLs are backed up before replacement."
 $label.SetBounds(18, 18, 404, 45)
 $form.Controls.Add($label)
 
@@ -29,7 +29,7 @@ $form.Controls.Add($restore)
 function Select-GameBin {
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
     try {
-        $dialog.Description = 'Select the existing bin folder inside Gimzzy-Larp.'
+        $dialog.Description = 'Select the Gimzzy-Larp or CNF Larp bin folder. CNF Larp bin must contain larp.exe.'
         $suggested = Join-Path (Split-Path $PSScriptRoot -Parent) 'Gimzzy-Larp (UPDATED)\Gimzzy-Larp\bin'
         if ([System.IO.Directory]::Exists($suggested)) {
             $dialog.SelectedPath = $suggested
