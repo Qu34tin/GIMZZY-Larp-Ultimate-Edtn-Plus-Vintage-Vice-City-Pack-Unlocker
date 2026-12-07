@@ -4,205 +4,216 @@ Add-Type -AssemblyName System.Drawing
 . (Join-Path $PSScriptRoot 'Experimental XInput Proxy\BetaInstallerCore.ps1')
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$form = New-Object System.Windows.Forms.Form
-$form.Text = 'Gimzzy Ultimate & Vintage Installer'
-$form.ClientSize = New-Object System.Drawing.Size(720, 505)
-$form.FormBorderStyle = 'FixedDialog'
-$form.MaximizeBox = $false
-$form.StartPosition = 'CenterScreen'
-$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F5F7FB')
-$form.Font = [System.Drawing.Font]::new('Segoe UI', 9)
+# ---------- palette ----------
+$cBg      = [System.Drawing.ColorTranslator]::FromHtml('#F5F7FB')
+$cCard    = [System.Drawing.Color]::White
+$cHeader  = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$cPrimary = [System.Drawing.ColorTranslator]::FromHtml('#3157B7')
+$cPrimaryHover = [System.Drawing.ColorTranslator]::FromHtml('#22449A')
+$cText    = [System.Drawing.ColorTranslator]::FromHtml('#172440')
+$cMuted   = [System.Drawing.ColorTranslator]::FromHtml('#4E5D75')
+$cBorder  = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
 
 function Add-Label {
     param(
         [System.Windows.Forms.Control]$Parent,
         [string]$Text,
         [int]$X, [int]$Y, [int]$Width, [int]$Height,
-        [System.Drawing.Font]$Font,
-        [string]$Color
+    [System.Drawing.Font]$Font,
+    $Color
     )
     $label = [System.Windows.Forms.Label]::new()
     $label.Text = $Text
     $label.Font = $Font
-    $label.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($Color)
+    $color = $Color
+    if ($Color -is [string]) { $color = [System.Drawing.ColorTranslator]::FromHtml($Color) }
+    $label.ForeColor = $color
+    $label.AutoSize = $false
+    $label.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
     $label.SetBounds($X, $Y, $Width, $Height)
     $Parent.Controls.Add($label)
 }
 
+function Add-Card {
+    param([int]$X, [int]$Y, [int]$Width, [int]$Height, [string]$Title, [string]$Subtitle)
+    $card = [System.Windows.Forms.Panel]::new()
+    $card.BackColor = $cCard
+    $card.SetBounds($X, $Y, $Width, $Height)
+    if ($Title) { Add-Label $card $Title 16 10 $Width 20 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#5F6F87' }
+    if ($Subtitle) { Add-Label $card $Subtitle 16 32 $Width 30 ([System.Drawing.Font]::new('Segoe UI', 11)) $cText }
+    $card
+}
+
+function Add-Button {
+    param([System.Windows.Forms.Control]$Parent, [string]$Text, [int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Primary = $false, [System.Drawing.Font]$Font)
+    $b = [System.Windows.Forms.Button]::new()
+    $b.Text = $Text
+    $b.SetBounds($X, $Y, $Width, $Height)
+    $b.Font = if ($Font) { $Font } else { [System.Drawing.Font]::new('Segoe UI', 10) }
+    $b.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    $b.FlatAppearance.BorderSize = 0
+    $b.UseVisualStyleBackColor = $false
+    if ($Primary) {
+        $b.BackColor = $cPrimary
+        $b.ForeColor = [System.Drawing.Color]::White
+    } else {
+        $b.BackColor = $cCard
+        $b.ForeColor = $cText
+        $b.FlatAppearance.BorderColor = $cBorder
+        $b.FlatAppearance.BorderSize = 1
+    }
+    $b.Add_MouseEnter({
+        if ($Primary) { $this.BackColor = $cPrimaryHover }
+    })
+    $b.Add_MouseLeave({
+        if ($Primary) { $this.BackColor = $cPrimary } else { $this.BackColor = $cCard }
+    })
+    $Parent.Controls.Add($b)
+    $b
+}
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = 'Gimzzy Ultimate & Vintage Installer'
+$form.ClientSize = New-Object System.Drawing.Size(760, 560)
+$form.FormBorderStyle = 'FixedDialog'
+$form.MaximizeBox = $false
+$form.StartPosition = 'CenterScreen'
+$form.BackColor = $cBg
+$form.Font = [System.Drawing.Font]::new('Segoe UI', 9)
+
+# header
 $header = [System.Windows.Forms.Panel]::new()
-$header.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
-$header.SetBounds(0, 0, 720, 96)
+$header.BackColor = $cHeader
+$header.SetBounds(0, 0, 760, 108)
 $form.Controls.Add($header)
-Add-Label $header 'GIMZZY-LARP  /  CNF LARP' 30 15 650 20 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#AFC2EB'
-Add-Label $header 'Ultimate + Vintage Pack' 28 37 650 38 ([System.Drawing.Font]::new('Segoe UI', 19, [System.Drawing.FontStyle]::Bold)) '#FFFFFF'
+Add-Label $header 'GIMZZY-LARP  /  CNF LARP' 32 14 690 18 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#AFC2EB'
+Add-Label $header 'Ultimate + Vintage Pack' 30 34 690 42 ([System.Drawing.Font]::new('Segoe UI', 20, [System.Drawing.FontStyle]::Bold)) '#FFFFFF'
+Add-Label $header 'Controller unlocker + experimental controller support' 32 76 690 16 ([System.Drawing.Font]::new('Segoe UI', 8)) '#AFC2EB'
 
-Add-Label $form 'Install controller support or restore' 30 116 650 34 ([System.Drawing.Font]::new('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)) '#172440'
-Add-Label $form 'Choose an action, then select your existing game bin folder.' 32 155 650 25 $form.Font '#4E5D75'
+# intro
+Add-Label $form 'Install controller support, restore, or disable' 30 122 700 28 ([System.Drawing.Font]::new('Segoe UI', 17, [System.Drawing.FontStyle]::Bold)) $cText
+Add-Label $form 'Select an action, then pick your existing Gimzzy-Larp or CNF Larp bin folder.' 32 156 700 22 $form.Font $cMuted
 
-$fileCard = [System.Windows.Forms.Panel]::new()
-$fileCard.BackColor = [System.Drawing.Color]::White
-$fileCard.SetBounds(30, 194, 660, 88)
-$form.Controls.Add($fileCard)
-Add-Label $fileCard 'FILE TO INSTALL' 17 10 620 18 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#5F6F87'
-Add-Label $fileCard 'Unlocker + controller beta' 16 29 235 26 ([System.Drawing.Font]::new('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)) '#172440'
-Add-Label $fileCard 'Unsigned DLL' 17 58 210 20 ([System.Drawing.Font]::new('Segoe UI', 8)) '#5F6F87'
-Add-Label $fileCard 'Existing different DLLs are backed up before replacement.' 250 35 395 24 $form.Font '#4E5D75'
-Add-Label $form 'After installation, launch normally using your existing play.cmd.' 32 296 650 25 $form.Font '#4E5D75'
+# cards row
+$cardW = 224; $gap = 14; $cardY = 194
 
-$install = [System.Windows.Forms.Button]::new()
-$install.Text = 'Install + controller'
-$install.SetBounds(30, 330, 155, 46)
-$install.Font = [System.Drawing.Font]::new('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-$install.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$install.FlatAppearance.BorderSize = 0
-$install.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#3157B7')
-$install.ForeColor = [System.Drawing.Color]::White
-$install.UseVisualStyleBackColor = $false
-$form.Controls.Add($install)
+$cardBin = Add-Card 30 $cardY $cardW 96 'GAME FOLDER' 'The bin folder where larp.exe lives.'
+$binBox = [System.Windows.Forms.TextBox]::new()
+$binBox.SetBounds(16, 62, $cardW - 30, 26)
+$binBox.ReadOnly = $true
+$binBox.BackColor = $cBg
+$binBox.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+$cardBin.Controls.Add($binBox)
+$btnBrowse = Add-Button $cardBin 'Browse…' ($cardW - 76) 62 66 26 $true ([System.Drawing.Font]::new('Segoe UI', 8))
 
-$restore = [System.Windows.Forms.Button]::new()
-$restore.Text = 'Restore a backup'
-$restore.SetBounds(195, 330, 165, 46)
-$restore.Font = [System.Drawing.Font]::new('Segoe UI', 10)
-$restore.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$restore.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
-$restore.BackColor = [System.Drawing.Color]::White
-$restore.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
-$restore.UseVisualStyleBackColor = $false
-$form.Controls.Add($restore)
+$cardStatus = Add-Card ($gap + 30 + $cardW) $cardY $cardW 96 'STATUS' 'No bin folder selected.'
+$statusLabel = Add-Label $cardStatus '' 16 62 $cardW 30 ([System.Drawing.Font]::new('Segoe UI', 10)) $cText
 
-$disable = [System.Windows.Forms.Button]::new()
-$disable.Text = 'Disable unlocker'
-$disable.SetBounds(370, 330, 170, 46)
-$disable.Font = [System.Drawing.Font]::new('Segoe UI', 10)
-$disable.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$disable.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
-$disable.BackColor = [System.Drawing.Color]::White
-$disable.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
-$disable.UseVisualStyleBackColor = $false
-$form.Controls.Add($disable)
+# actions
+Add-Label $form 'ACTIONS' 30 310 200 18 ([System.Drawing.Font]::new('Segoe UI', 8, [System.Drawing.FontStyle]::Bold)) '#5F6F87'
+$btnInstall = Add-Button $form 'Install + controller support' 30 336 232 44 $true ([System.Drawing.Font]::new('Segoe UI', 10, [System.Drawing.FontStyle]::Bold))
+$btnRestore = Add-Button $form 'Restore from backup' 272 336 200 44 $false ([System.Drawing.Font]::new('Segoe UI', 10))
+$btnRestoreOriginal = Add-Button $form 'Restore supplied unlocker' 482 336 220 44 $false ([System.Drawing.Font]::new('Segoe UI', 10))
+$btnDisable = Add-Button $form 'Disable unlocker' 30 390 200 44 $false ([System.Drawing.Font]::new('SegoE UI', 10))
+$btnClose = Add-Button $form 'Close' 240 390 120 44 $false ([System.Drawing.Font]::new('Segoe UI', 10))
 
-$close = [System.Windows.Forms.Button]::new()
-$close.Text = 'Close'
-$close.SetBounds(550, 330, 140, 46)
-$close.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$close.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
-$close.BackColor = [System.Drawing.Color]::White
-$close.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#172440')
-$close.UseVisualStyleBackColor = $false
-$form.Controls.Add($close)
-$form.CancelButton = $close
-$restoreOriginal = [System.Windows.Forms.Button]::new()
-$restoreOriginal.Text = 'Restore original unlocker'
-$restoreOriginal.SetBounds(30, 390, 220, 40)
-$restoreOriginal.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$restoreOriginal.FlatAppearance.BorderColor = [System.Drawing.ColorTranslator]::FromHtml('#B6C2D3')
-$restoreOriginal.BackColor = [System.Drawing.Color]::White
-$restoreOriginal.UseVisualStyleBackColor = $false
-$form.Controls.Add($restoreOriginal)
-Add-Label $form 'For CNF Larp, the selected bin folder must contain larp.exe.' 32 452 650 30 $form.Font '#5F6F87'
+# progress
+$progress = New-Object System.Windows.Forms.ProgressBar
+$progress.SetBounds(30, 452, 700, 16)
+$progress.Style = [System.Windows.Forms.ProgressBarStyle]::Continuous
+$progress.Visible = $false
+$form.Controls.Add($progress)
 
+Add-Label $form 'Backups are created before any file is replaced. For CNF Larp, the bin folder must contain larp.exe.' 30 474 700 20 $form.Font $cMuted
+
+# ---------- logic ----------
 function Select-GameBin {
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
     try {
-        $dialog.Description = 'Select the Gimzzy-Larp or CNF Larp bin folder. CNF Larp bin must contain larp.exe.'
+        $dialog.Description = 'Select the Gimzzy-Larp or CNF Larp bin folder (must contain larp.exe).'
         $suggested = Join-Path (Split-Path $PSScriptRoot -Parent) 'Gimzzy-Larp (UPDATED)\Gimzzy-Larp\bin'
-        if ([System.IO.Directory]::Exists($suggested)) {
-            $dialog.SelectedPath = $suggested
-        }
-        if ($dialog.ShowDialog($form) -ne [System.Windows.Forms.DialogResult]::OK) {
-            return $null
-        }
+        if ([System.IO.Directory]::Exists($suggested)) { $dialog.SelectedPath = $suggested }
+        if ($dialog.ShowDialog($form) -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
         return Get-GameBin $dialog.SelectedPath
-    }
-    finally {
-        $dialog.Dispose()
-    }
+    } finally { $dialog.Dispose() }
 }
 
 function Select-ControllerSlot {
     param([string]$Bin)
-    $slotForm = [System.Windows.Forms.Form]::new()
+    $slotForm = New-Object System.Windows.Forms.Form
     $slotForm.Text = 'Controller joystick number'
-    $slotForm.ClientSize = [System.Drawing.Size]::new(490, 180)
+    $slotForm.ClientSize = [System.Drawing.Size]::new(520, 200)
     $slotForm.StartPosition = 'CenterParent'
     $slotForm.FormBorderStyle = 'FixedDialog'
     $slotForm.MaximizeBox = $false
     $slotForm.MinimizeBox = $false
     $slotForm.Font = $form.Font
-    Add-Label $slotForm 'Choose the joystick number used by your working beta.' 15 15 460 25 $slotForm.Font '#172440'
-    Add-Label $slotForm 'Usually 0. Use Check controller if you are unsure.' 15 43 460 25 $slotForm.Font '#4E5D75'
+    Add-Label $slotForm 'Select the joystick number used by your working controller.' 18 16 484 20 $slotForm.Font $cText
+    Add-Label $slotForm 'Usually 0. Open "Check controller" if you are unsure.' 18 40 484 20 $slotForm.Font $cMuted
     $number = [System.Windows.Forms.NumericUpDown]::new()
-    $number.SetBounds(18, 79, 120, 25)
-    $number.Minimum = 0
-    $number.Maximum = 255
+    $number.SetBounds(18, 76, 130, 26)
+    $number.Minimum = 0; $number.Maximum = 255
     $existing = Get-ControllerSlot -Bin $Bin
     if ($null -ne $existing) { $number.Value = $existing }
     $slotForm.Controls.Add($number)
-    $diagnostic = [System.Windows.Forms.Button]::new()
-    $diagnostic.Text = 'Check controller'
-    $diagnostic.SetBounds(160, 76, 150, 31)
-    $diagnostic.Add_Click({
+    $btnCheck = Add-Button $slotForm 'Check controller' 164 72 120 32 $false ([System.Drawing.Font]::new('Segoe UI', 9))
+    $btnCheck.Add_Click({
         try {
             $check = Join-Path $PSScriptRoot 'Controller Diagnostic\Check controller.cmd'
-            if (-not [System.IO.File]::Exists($check)) { throw 'The controller diagnostic is missing from this package.' }
+            if (-not [System.IO.File]::Exists($check)) { throw 'Controller diagnostic missing from this package.' }
             Start-Process -FilePath $check -ErrorAction Stop | Out-Null
-        }
-        catch {
+        } catch {
             [System.Windows.Forms.MessageBox]::Show($slotForm, $_.Exception.Message, 'Cannot start controller check', 'OK', 'Error') | Out-Null
         }
     })
-    $slotForm.Controls.Add($diagnostic)
-    $ok = [System.Windows.Forms.Button]::new()
-    $ok.Text = 'Continue'
-    $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $ok.SetBounds(275, 125, 90, 32)
-    $slotForm.Controls.Add($ok)
-    $cancel = [System.Windows.Forms.Button]::new()
-    $cancel.Text = 'Cancel'
-    $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $cancel.SetBounds(375, 125, 90, 32)
-    $slotForm.Controls.Add($cancel)
-    $slotForm.AcceptButton = $ok
-    $slotForm.CancelButton = $cancel
-    try {
-        if ($slotForm.ShowDialog($form) -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
-        return [int]$number.Value
-    }
-    finally { $slotForm.Dispose() }
+    $btnOk = Add-Button $slotForm 'Continue' 370 72 72 32 $true ([System.Drawing.Font]::new('Segoe UI', 9))
+    $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $btnCancel = Add-Button $slotForm 'Cancel' 452 72 50 32 $false ([System.Drawing.Font]::new('Segoe UI', 9))
+    $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $slotForm.AcceptButton = $btnOk; $slotForm.CancelButton = $btnCancel
+    try { if ($slotForm.ShowDialog($form) -ne [System.Windows.Forms.DialogResult]::OK) { return $null } return [int]$number.Value } finally { $slotForm.Dispose() }
 }
 
-$install.Add_Click({
+function Show-Busy($show, $msg) {
+    $progress.Visible = $show
+    $btnInstall.Enabled = -not $show
+    $btnRestore.Enabled = -not $show
+    $btnRestoreOriginal.Enabled = -not $show
+    $btnDisable.Enabled = -not $show
+    $btnClose.Enabled = -not $show
+    if ($msg) { $statusLabel.Text = $msg }
+    $form.Refresh()
+}
+
+$btnInstall.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
         $slot = Select-ControllerSlot -Bin $bin
         if ($null -eq $slot) { return }
-        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Install the unlocker and experimental controller support in:`n$bin`n`nJoystick number: $slot`nExisting files will be backed up before replacement. The beta may still crash or affect the unlocks.", 'Confirm installation', 'OKCancel', 'Warning')
+        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Install unlocker + controller support in:`n$bin`n`nJoystick number: $slot`nExisting files are backed up before replacement.", 'Confirm installation', 'OKCancel', 'Warning')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        Show-Busy $true 'Installing…'
         $result = Install-ControllerBeta -Bin $bin -Original (Join-Path $PSScriptRoot 'xinput1_4.dll') -Proxy (Join-Path $PSScriptRoot 'Experimental XInput Proxy\xinput1_4.dll') -ControllerSlot $slot
+        Show-Busy $false ''
         [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
-    }
-    catch {
-        [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Installation failed', 'OK', 'Error') | Out-Null
-    }
+    } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Installation failed', 'OK', 'Error') | Out-Null }
 })
 
-$restoreOriginal.Add_Click({
+$btnRestoreOriginal.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
-        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Restore the supplied unlocker in:`n$bin`n`nThe current DLL will be backed up first. Controller support will be disabled.", 'Confirm restore', 'OKCancel', 'Question')
+        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Restore the supplied unlocker in:`n$bin`n`nCurrent DLL will be backed up first; controller support disabled.", 'Confirm restore', 'OKCancel', 'Question')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        Show-Busy $true 'Restoring…'
         $result = Install-XInput -Bin $bin -Source (Join-Path $PSScriptRoot 'xinput1_4.dll')
+        Show-Busy $false ''
         [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
-    }
-    catch {
-        [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null
-    }
+    } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null }
 })
 
-$restore.Add_Click({
+$btnRestore.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
@@ -213,34 +224,41 @@ $restore.Add_Click({
             $dialog.Filter = 'XInput backups (xinput1_4.dll.backup-*)|xinput1_4.dll.backup-*'
             if ($dialog.ShowDialog($form) -ne [System.Windows.Forms.DialogResult]::OK) { return }
             $backup = $dialog.FileName
-        }
-        finally {
-            $dialog.Dispose()
-        }
-        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Restore this backup?`n$backup`n`nThe current DLL will be backed up before replacement.", 'Confirm restore', 'OKCancel', 'Question')
+        } finally { $dialog.Dispose() }
+        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Restore this backup?`n$backup`n`nCurrent DLL will be backed up first.", 'Confirm restore', 'OKCancel', 'Question')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        Show-Busy $true 'Restoring…'
         $result = Restore-XInput -Bin $bin -Backup $backup
+        Show-Busy $false ''
         [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
-    }
-    catch {
-        [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null
-    }
+    } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null }
 })
 
-$disable.Add_Click({
+$btnDisable.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
-        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Disable the unlocker in:`n$bin`n`nThe DLL will be saved as a backup. Unlocks may stop working or the game may not start. Controller recovery is not guaranteed. If you had an earlier DLL, restore its backup instead.", 'Confirm disable', 'OKCancel', 'Warning')
+        $answer = [System.Windows.Forms.MessageBox]::Show($form, "Disable unlocker in:`n$bin`n`nDLL will be saved as a backup. Unlocks may stop working.", 'Confirm disable', 'OKCancel', 'Warning')
         if ($answer -ne [System.Windows.Forms.DialogResult]::OK) { return }
+        Show-Busy $true 'Disabling…'
         $result = Disable-XInput -Bin $bin
+        Show-Busy $false ''
         [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
-    }
-    catch {
-        [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Disable failed', 'OK', 'Error') | Out-Null
+    } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Disable failed', 'OK', 'Error') | Out-Null }
+})
+
+$btnBrowse.Add_Click({
+    try { $bin = Select-GameBin } catch {}
+    if ($bin) {
+        $binBox.Text = $bin
+        $statusLabel.Text = "$bin`n$([IO.Directory]::GetParent($bin).Name)"
+    } else {
+        $binBox.Text = ''
+        $statusLabel.Text = 'No bin folder selected.'
     }
 })
 
-$close.Add_Click({ $form.Close() })
+$btnClose.Add_Click({ $form.Close() })
+
 [void]$form.ShowDialog()
 $form.Dispose()
