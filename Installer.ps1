@@ -19,13 +19,15 @@ function Add-Label {
         [System.Windows.Forms.Control]$Parent,
         [string]$Text,
         [int]$X, [int]$Y, [int]$Width, [int]$Height,
-        [System.Drawing.Font]$Font,
-        [string]$Color
+    [System.Drawing.Font]$Font,
+    $Color
     )
     $label = [System.Windows.Forms.Label]::new()
     $label.Text = $Text
     $label.Font = $Font
-    $label.ForeColor = [System.Drawing.ColorTranslator]::FromHtml($Color)
+    $color = $Color
+    if ($Color -is [string]) { $color = [System.Drawing.ColorTranslator]::FromHtml($Color) }
+    $label.ForeColor = $color
     $label.AutoSize = $false
     $label.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
     $label.SetBounds($X, $Y, $Width, $Height)
@@ -183,7 +185,7 @@ function Show-Busy($show, $msg) {
     $form.Refresh()
 }
 
-$install.Add_Click({
+$btnInstall.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
@@ -198,7 +200,7 @@ $install.Add_Click({
     } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Installation failed', 'OK', 'Error') | Out-Null }
 })
 
-$restoreOriginal.Add_Click({
+$btnRestoreOriginal.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
@@ -211,7 +213,7 @@ $restoreOriginal.Add_Click({
     } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null }
 })
 
-$restore.Add_Click({
+$btnRestore.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
@@ -232,7 +234,7 @@ $restore.Add_Click({
     } catch { Show-Busy $false ''; [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Restore failed', 'OK', 'Error') | Out-Null }
 })
 
-$disable.Add_Click({
+$btnDisable.Add_Click({
     try {
         $bin = Select-GameBin
         if (-not $bin) { return }
@@ -256,7 +258,7 @@ $btnBrowse.Add_Click({
     }
 })
 
-$close.Add_Click({ $form.Close() })
+$btnClose.Add_Click({ $form.Close() })
 
 [void]$form.ShowDialog()
 $form.Dispose()
