@@ -30,6 +30,10 @@ static BOOL have_last_pad;
 static INIT_ONCE config_once = INIT_ONCE_STATIC_INIT;
 static BOOL configured_slot_available;
 static DWORD configured_slot;
+static INIT_ONCE system_once = INIT_ONCE_STATIC_INIT;
+static get_state_fn system_get_state;
+static get_capabilities_fn system_get_capabilities;
+static set_state_fn system_set_state;
 
 static BOOL CALLBACK load_config(PINIT_ONCE once, PVOID parameter, PVOID *context)
 {
@@ -89,6 +93,23 @@ static BOOL CALLBACK load_original(PINIT_ONCE once, PVOID parameter, PVOID *cont
     return TRUE;
 }
 
+static BOOL CALLBACK load_system(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    WCHAR path[32768];
+    HMODULE system;
+    DWORD length;
+    (void)once; (void)parameter; (void)context;
+    length = GetSystemDirectoryW(path, ARRAYSIZE(path));
+    if (!length || length >= ARRAYSIZE(path)) return TRUE;
+    if (FAILED(StringCchCatW(path, ARRAYSIZE(path), L"\\xinput1_4.dll"))) return TRUE;
+    system = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!system) return TRUE;
+    system_get_state = (get_state_fn)GetProcAddress(system, "XInputGetState");
+    system_get_capabilities = (get_capabilities_fn)GetProcAddress(system, "XInputGetCapabilities");
+    system_set_state = (set_state_fn)GetProcAddress(system, "XInputSetState");
+    return TRUE;
+}
+
 static BOOL read_fallback(XINPUT_GAMEPAD *pad, JOYCAPSW *capabilities)
 {
     WCHAR text[16], *end;
@@ -127,14 +148,42 @@ DWORD WINAPI ProxyGetState(DWORD index, XINPUT_STATE *state)
     XINPUT_GAMEPAD pad;
     if (!state) return ERROR_BAD_ARGUMENTS;
     InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
-    if (!original_get_state) return ERROR_DEVICE_NOT_CONNECTED;
-    result = original_get_state(index, state);
-    if (index != 0) return result;
-    if (result != ERROR_DEVICE_NOT_CONNECTED || !read_fallback(&pad, NULL)) {
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_get_state) {
+        result = original_get_state(index, state);
+        if (index != 0) return result;
+        if (result == ERROR_SUCCESS) {
+            AcquireSRWLockExclusive(&state_lock);
+            have_last_pad = FALSE;
+            ReleaseSRWLockExclusive(&state_lock);
+            return ERROR_SUCCESS;
+        }
+        /* The companion unlocker reported no device on slot 0. Fall back to the
+           system XInput DLL so real controllers (Xbox, DualSense) still work. */
+        if (system_get_state) {
+            result = system_get_state(0, state);
+            if (result == ERROR_SUCCESS) {
+                AcquireSRWLockExclusive(&state_lock);
+                have_last_pad = FALSE;
+                ReleaseSRWLockExclusive(&state_lock);
+                return ERROR_SUCCESS;
+            }
+        }
+    } else if (system_get_state && index == 0) {
+        result = system_get_state(0, state);
+        if (result == ERROR_SUCCESS) {
+            AcquireSRWLockExclusive(&state_lock);
+            have_last_pad = FALSE;
+            ReleaseSRWLockExclusive(&state_lock);
+            return ERROR_SUCCESS;
+        }
+    }
+    if (index != 0) return ERROR_DEVICE_NOT_CONNECTED;
+    if (!read_fallback(&pad, NULL)) {
         AcquireSRWLockExclusive(&state_lock);
         have_last_pad = FALSE;
         ReleaseSRWLockExclusive(&state_lock);
-        return result;
+        return ERROR_DEVICE_NOT_CONNECTED;
     }
     AcquireSRWLockExclusive(&state_lock);
     if (!have_last_pad || memcmp(&pad, &last_pad, sizeof(pad)) != 0) {
@@ -152,8 +201,10 @@ DWORD WINAPI ProxySetState(DWORD index, XINPUT_VIBRATION *vibration)
 {
     if (!vibration) return ERROR_BAD_ARGUMENTS;
     InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
-    if (!original_set_state) return ERROR_DEVICE_NOT_CONNECTED;
-    return original_set_state(index, vibration);
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_set_state) return original_set_state(index, vibration);
+    if (system_set_state && index == 0) return system_set_state(0, vibration);
+    return ERROR_DEVICE_NOT_CONNECTED;
 }
 
 DWORD WINAPI ProxyGetCapabilities(DWORD index, DWORD flags, XINPUT_CAPABILITIES *caps)
@@ -163,10 +214,21 @@ DWORD WINAPI ProxyGetCapabilities(DWORD index, DWORD flags, XINPUT_CAPABILITIES 
     JOYCAPSW joystick_caps;
     if (!caps) return ERROR_BAD_ARGUMENTS;
     InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
-    if (!original_get_capabilities) return ERROR_DEVICE_NOT_CONNECTED;
-    result = original_get_capabilities(index, flags, caps);
-    if (result != ERROR_DEVICE_NOT_CONNECTED || index != 0 ||
-        (flags != 0 && flags != XINPUT_FLAG_GAMEPAD) || !read_fallback(&pad, &joystick_caps)) return result;
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_get_capabilities) {
+        result = original_get_capabilities(index, flags, caps);
+        if (result == ERROR_SUCCESS) return ERROR_SUCCESS;
+        if (index != 0) return result;
+        if (system_get_capabilities) {
+            result = system_get_capabilities(0, flags, caps);
+            if (result == ERROR_SUCCESS) return ERROR_SUCCESS;
+        }
+    } else if (system_get_capabilities && index == 0) {
+        result = system_get_capabilities(0, flags, caps);
+        if (result == ERROR_SUCCESS) return ERROR_SUCCESS;
+    }
+    if (index != 0) return ERROR_DEVICE_NOT_CONNECTED;
+    if ((flags != 0 && flags != XINPUT_FLAG_GAMEPAD) || !read_fallback(&pad, &joystick_caps)) return ERROR_DEVICE_NOT_CONNECTED;
     memset(caps, 0, sizeof(*caps));
     caps->Type = XINPUT_DEVTYPE_GAMEPAD;
     caps->SubType = XINPUT_DEVSUBTYPE_GAMEPAD;
