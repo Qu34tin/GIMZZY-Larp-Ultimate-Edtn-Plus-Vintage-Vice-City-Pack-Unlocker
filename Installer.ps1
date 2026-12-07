@@ -29,6 +29,7 @@ $script:Step = 0
 $script:Bin = $null
 $script:Slot = 0
 $script:BinBox = $null
+$script:AutoDetected = $false
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Ultimate + Vintage — Unlocker setup'
@@ -47,7 +48,8 @@ function Add-GradientPanel {
     $p.BackColor = $cBg
     $p.Add_Paint({
         $g = $_.Graphics
-        $rect = $_.ClientRectangle
+        $r = $_.ClientRectangle
+        $rect = [System.Drawing.RectangleF]::new($r.X, $r.Y, $r.Width, $r.Height)
         $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $C1, $C2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
         $brush.WrapMode = [System.Drawing.Drawing2D.WrapMode]::TileFlipXY
         $g.FillRectangle($brush, $rect)
@@ -76,7 +78,7 @@ function Add-RoundedButton {
     $b.Add_Paint({
         $g = $_.Graphics
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-        $rect = [System.Drawing.Rectangle]::new(0, 0, $_.Width, $_.Height)
+        $rect = [System.Drawing.RectangleF]::new(0, 0, $_.Width, $_.Height)
         $radius = 10.0f
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
         $path.AddArc($rect.X, $rect.Y, $radius, $radius, 180, 90)
@@ -145,7 +147,7 @@ for ($i = 0; $i -lt $steps.Count; $i++) {
         $g = $_.Graphics
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $active = [int]$_.Tag -le $script:Step
-        $rc = [System.Drawing.Rectangle]::new(0, 0, 26, 26)
+        $rc = [System.Drawing.RectangleF]::new(0, 0, 26, 26)
         if ($active) {
             $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rc, $cPurple1, $cPurple2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
             $g.FillEllipse($brush, $rc)
@@ -213,6 +215,46 @@ function Select-GameBin {
     } finally { $dialog.Dispose() }
 }
 
+function Find-GameBinAuto {
+    $candidateRoots = @(
+        (Split-Path $PSScriptRoot -Parent),
+        (Join-Path $env:USERPROFILE 'Documents'),
+        (Join-Path $env:USERPROFILE 'Desktop'),
+        (Join-Path $env:USERPROFILE 'Downloads'),
+        'C:\Program Files',
+        'C:\Program Files (x86)'
+    )
+    $patterns = @('*Gimzzy*', '*CNF*', '*Larp*', '*Ultimate*', '*Vintage*')
+    $binMarkers = @('xinput1_4.dll', 'larp.exe', 'play.cmd', 'Gimzzy.exe', 'CNF.exe')
+    $checked = @{}
+    foreach ($root in $candidateRoots) {
+        if (-not $root) { continue }
+        if (-not [System.IO.Directory]::Exists($root)) { continue }
+        $rp = [System.IO.Path]::GetFullPath($root)
+        if ($checked.ContainsKey($rp)) { continue }
+        $checked[$rp] = $true
+        $dirs = $null
+        try { $dirs = Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue } catch { $dirs = $null }
+        if (-not $dirs) { continue }
+        foreach ($d in $dirs) {
+            $matched = $false
+            foreach ($p in $patterns) {
+                if ($d.Name -like $p) { $matched = $true; break }
+            }
+            if (-not $matched) { continue }
+            $bin = Join-Path $d.FullName 'bin'
+            if (-not [System.IO.Directory]::Exists($bin)) { continue }
+            foreach ($m in $binMarkers) {
+                if ([System.IO.File]::Exists((Join-Path $bin $m))) {
+                    $b = Get-GameBin $bin
+                    if ($b) { return $b }
+                }
+            }
+        }
+    }
+    return $null
+}
+
 function Select-ControllerSlot {
     $slotForm = New-Object System.Windows.Forms.Form
     $slotForm.Text = 'Pick your controller'
@@ -263,14 +305,20 @@ function Redraw {
             $statusLbl.Text = 'Step 1 of 3 — Choose your game folder'
             Add-Lbl $content 'Choose your game folder' 46 160 300 22 $fBold $cInk
             Add-Lbl $content 'Select the Gimzzy-Larp or CNF Larp bin folder.' 46 184 400 16 $fSub $cMuted
+            if (-not $script:AutoDetected -and -not $script:Bin) {
+                $auto = Find-GameBinAuto
+                if ($auto) { $script:Bin = $auto }
+                $script:AutoDetected = $true
+            }
             $script:BinBox = [System.Windows.Forms.TextBox]::new()
             $script:BinBox.SetBounds(46, 208, 470, 36)
             $script:BinBox.BackColor = $cCard
             $script:BinBox.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
             $script:BinBox.Font = $fButton
             $script:BinBox.ReadOnly = $true
-            $script:BinBox.Text = if ($script:Bin) { $script:Bin } else { 'No folder selected' }
+            $script:BinBox.Text = if ($script:Bin) { if ($script:AutoDetected) { $script:Bin + '  (found automatically)' } else { $script:Bin } } else { 'No folder selected' }
             $content.Controls.Add($script:BinBox)
+            $mainBtn.Enabled = [bool]$script:Bin
             $btnBrowse = Add-RoundedButton $content 'Browse…' 528 208 110 36 $true $fButton
             $btnBrowse.Tag = {
                 $b = Select-GameBin
