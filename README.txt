@@ -15,7 +15,7 @@ publisher have not been independently verified. No independent security
 review has been performed. A DLL can execute code when loaded. Use it only
 if you trust its source and are entitled to use the content.
 
-Download only "Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe" from the
+Download only "Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe" from the
 release. Close the game, open the installer, choose "Install + controller",
 select the existing game bin folder, and enter the joystick number.
 For CNF Larp, select the bin folder containing larp.exe.
