@@ -6,7 +6,7 @@
 
 A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultimate Edition and Vintage Vice City Pack. The installer supports the Gimzzy-Larp and CNF Larp folder layouts and can restore previous DLL backups. The publisher reports that the unlocks work in-game; this has not been independently verified.
 
-[Download installer](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/download/v1.3.1/Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe) · [Release notes](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) · [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/) · [Installation](#installation) · [Backups and restore](#backups-and-restore) · [Verify the installer](#verify-the-installer)
+[Download installer](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/download/v1.6.0/Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe) · [Release notes](https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/latest) · [Project website](https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/) · [Installation](#installation) · [Backups and restore](#backups-and-restore) · [Verify the installer](#verify-the-installer)
 
 > The bundled DLL is unsigned, its source code is not included, and its origin and publisher have not been independently verified. The publisher reports the unlocks work in-game; no independent security review has been performed. A DLL can execute code when loaded. Use it only if you trust its source and are entitled to use the content.
 
@@ -22,7 +22,7 @@ A Windows installer for a supplied `xinput1_4.dll`, intended to unlock the Ultim
 
 ## Installation
 
-1. Download `Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe` from the release. No other files or extraction are needed.
+1. Download `Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe` from the release. No other files or extraction are needed.
 2. Close the game, then double-click the downloaded installer.
 3. Choose **Install + controller**, select your existing game `bin` folder, and enter the joystick number. For CNF Larp, select the `bin` folder containing `larp.exe`. If unsure, choose **Check controller** and identify the joystick whose readings change as you move the controls.
 4. Confirm installation, then launch using your existing `play.cmd`. No driver or launcher modification is required.
@@ -56,7 +56,7 @@ F6FCA2F5DD505A6467675AB630247CA4BDFADB4E4C01DCBA07C9A3B7CD3B03D5
 To check the downloaded file yourself, open PowerShell in the download folder and run:
 
 ```powershell
-Get-FileHash -LiteralPath '.\Gimzzy-Ultimate-Vintage-Unlocker-v1.3.1.exe' -Algorithm SHA256
+Get-FileHash -LiteralPath '.\Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe' -Algorithm SHA256
 ```
 
 The hash checks whether the file matches the one documented here; it does **not** prove who made it or that it is safe. The installer and supplied DLL have no Authenticode signature. The supplied DLL's SHA-256 is `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF`; its source is not included.
