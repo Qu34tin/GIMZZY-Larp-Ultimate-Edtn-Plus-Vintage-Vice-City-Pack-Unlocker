@@ -35,7 +35,7 @@ foreach ($file in @('InstallerCore.ps1', 'xinput1_4.dll', 'Experimental XInput P
     if (-not [System.IO.File]::Exists((Join-Path $PSScriptRoot $file))) { throw "Missing $file" }
 }
 if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'xinput1_4.dll')).Hash -ne '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF') { throw 'Incorrect original' }
-if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'Experimental XInput Proxy\xinput1_4.dll')).Hash -ne '01D30886DC21E650E33E4A661FF494F0EC45851FED5A9A1A590EFF25249A6522') { throw 'Incorrect proxy' }
+if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'Experimental XInput Proxy\xinput1_4.dll')).Hash -ne '5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4') { throw 'Incorrect proxy' }
 if ([System.IO.Directory]::GetCurrentDirectory() -ne $PSScriptRoot) { throw 'Incorrect working directory' }
 [System.IO.File]::WriteAllText($env:GIMZZY_TEST_SENTINEL, $PSScriptRoot)
 '@
