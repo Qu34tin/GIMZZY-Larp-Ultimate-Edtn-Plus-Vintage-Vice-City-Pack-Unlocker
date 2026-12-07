@@ -1,4 +1,4 @@
-$script:ExpectedBetaProxyHash = '01D30886DC21E650E33E4A661FF494F0EC45851FED5A9A1A590EFF25249A6522'
+$script:ExpectedBetaProxyHash = '5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'InstallerCore.ps1')
 
 function Assert-BetaFile {
