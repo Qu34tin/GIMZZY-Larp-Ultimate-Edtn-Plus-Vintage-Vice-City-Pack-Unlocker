@@ -1,7 +1,0 @@
-101 RCDATA "bundle\\Installer.ps1"
-102 RCDATA "bundle\\InstallerCore.ps1"
-103 RCDATA "bundle\\xinput1_4.dll"
-104 RCDATA "bundle\\BetaInstallerCore.ps1"
-105 RCDATA "bundle\\ControllerProxy.dll"
-106 RCDATA "bundle\\CheckController.ps1"
-107 RCDATA "bundle\\CheckController.cmd"

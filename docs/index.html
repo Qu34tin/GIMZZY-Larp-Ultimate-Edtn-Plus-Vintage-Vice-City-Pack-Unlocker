@@ -3,190 +3,265 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ultimate + Vintage Pack Unlocker | Gimzzy-Larp &amp; CNF Larp</title>
-  <meta name="description" content="A single Windows installer for the Ultimate Edition and Vintage Vice City Pack unlocker, with controller support, backups, and recovery.">
+  <title>Ultimate + Vintage Unlocker — Gimzzy-Larp, CNF Larp, LarpCity &amp; MiniXS Installer</title>
+  <meta name="description" content="One-click Windows installer for the Ultimate Edition + Vintage Vice City Pack unlocker, with controller support, automatic backups and recovery. Supports Gimzzy-Larp, CNF Larp, LarpCity, larp-amd and MiniXS.">
   <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
+  <link rel="canonical" href="https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ultimate + Vintage Pack Unlocker">
-  <meta property="og:description" content="One Windows installer for the Ultimate Edition and Vintage Vice City Pack unlocker.">
-  <meta property="og:url" content="https://qu34tin.github.io/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/">
-  <style>
-    :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; background: #100d19; color: #fbf5f6; }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; line-height: 1.6; }
-    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .25em; }
-    a:focus-visible { outline: 3px solid #97e9dc; outline-offset: 5px; border-radius: 3px; }
-    .wrap { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
-    .skip { position: absolute; top: -80px; left: 16px; z-index: 20; padding: 9px 14px; background: #fff; color: #100d19; }
-    .skip:focus { top: 10px; }
-    header { border-bottom: 1px solid #ffffff16; background: #100d19; }
-    .nav { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; line-height: 1.2; }
-    .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid #ffabbd83; border-radius: 12px; color: #fff; background: linear-gradient(145deg, #dd638b, #72439c); font-size: .82rem; font-weight: 850; letter-spacing: -.05em; }
-    .brand strong { display: block; font-size: .94rem; letter-spacing: -.02em; }
-    .brand small { display: block; margin-top: 3px; color: #b7adbe; font-size: .72rem; }
-    .nav-links { display: flex; align-items: center; gap: 27px; color: #c8bfce; font-size: .87rem; font-weight: 600; }
-    .nav-links a { text-decoration: none; }
-    .nav-links a:hover { color: #fff; }
-    .nav-links .nav-download { padding: 9px 15px; border: 1px solid #ffffff35; border-radius: 9px; color: #fff; }
-    .hero { overflow: hidden; position: relative; border-bottom: 1px solid #ffffff16; background: radial-gradient(ellipse at 86% 20%, #7a346337, transparent 37%), linear-gradient(145deg, #161020, #100d19 65%); }
-    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, .82fr); align-items: center; gap: clamp(48px, 7vw, 100px); padding: clamp(68px, 8vw, 112px) 0 95px; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 22px; color: #f7a3b8; font-size: .75rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-    .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #91e2d0; box-shadow: 0 0 12px #91e2d0; }
-    h1 { max-width: 720px; margin: 0; font-size: clamp(2.85rem, 5.3vw, 5rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 800; }
-    h1 span { color: #f49ab2; }
-    .lead { max-width: 565px; margin: 24px 0 0; color: #cec3d0; font-size: 1.08rem; line-height: 1.7; }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 30px; }
-    .button { display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-height: 54px; padding: 0 22px; border-radius: 10px; background: #f9a3b7; color: #291520; text-decoration: none; font-weight: 750; box-shadow: 0 8px 26px #e7678f27; }
-    .button:hover { background: #ffc0ce; }
-    .text-link { color: #e2d6e0; font-weight: 650; font-size: .91rem; }
-    .hero-note { margin: 15px 0 0; color: #a99faf; font-size: .79rem; }
-    .preview { position: relative; min-width: 0; }
-    .sun { position: absolute; width: 280px; height: 280px; top: -82px; right: -44px; border-radius: 50%; background: linear-gradient(160deg, #fdc19d 0%, #ec6998 53%, #884c9f 100%); opacity: .8; box-shadow: 0 0 100px #e16e9d26; }
-    .sun::after { content: ""; position: absolute; inset: 45% 0 0; border-radius: 0 0 180px 180px; background: repeating-linear-gradient(to bottom, transparent 0 14px, #27182a 15px 18px); opacity: .45; }
-    .window { position: relative; z-index: 1; border: 1px solid #ffffff2a; border-radius: 17px; background: #201b2b; box-shadow: 0 28px 75px #05030888; overflow: hidden; }
-    .window-bar { display: flex; align-items: center; gap: 7px; padding: 16px 19px; border-bottom: 1px solid #ffffff13; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #615365; }
-    .dot:first-child { background: #f692ad; }
-    .window-label { margin-left: auto; color: #a79aaa; font-size: .68rem; font-weight: 700; letter-spacing: .11em; }
-    .window-body { padding: 29px; }
-    .window-kicker { color: #f49ab2; font-size: .69rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
-    .window h2 { margin: 8px 0 8px; font-size: 1.45rem; line-height: 1.2; letter-spacing: -.03em; }
-    .window p { margin: 0; color: #beb1c1; font-size: .87rem; }
-    .pack-list { display: grid; gap: 10px; margin-top: 22px; }
-    .pack { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #ffffff15; border-radius: 9px; background: #ffffff06; }
-    .pack-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 8px; background: #f2a0b51a; color: #f7a3b8; font-weight: 800; }
-    .pack strong, .pack small { display: block; }
-    .pack strong { font-size: .86rem; }
-    .pack small { color: #ad9eae; font-size: .75rem; }
-    .window-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 23px; color: #b4a9b8; font-size: .78rem; }
-    .window-foot b { color: #99decf; }
-    .strip { border-bottom: 1px solid #ffffff16; background: #17121f; }
-    .strip-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px 28px; padding: 21px 0; color: #c4b8c7; font-size: .85rem; }
-    .strip-inner span::before { content: "+"; color: #f7a3b8; font-weight: 800; margin-right: 10px; }
-    .section { padding: 88px 0; }
-    .section + .section { border-top: 1px solid #ffffff14; }
-    .kicker { color: #f49ab2; font-size: .74rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
-    .section h2 { margin: 10px 0 12px; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.12; letter-spacing: -.045em; }
-    .intro { max-width: 660px; margin: 0; color: #bdb1c1; }
-    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
-    .step, .detail { border: 1px solid #ffffff15; border-radius: 13px; background: #1b1624; }
-    .step { padding: 25px; }
-    .step-number { color: #f5a1b6; font-size: .79rem; font-weight: 800; letter-spacing: .08em; }
-    .step h3 { margin: 19px 0 8px; font-size: 1.04rem; }
-    .step p, .detail p, .faq p { margin: 0; color: #bdb1c1; font-size: .92rem; }
-    code { color: #f7c4d2; overflow-wrap: anywhere; }
-    .details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
-    .detail { padding: 27px; }
-    .detail h3 { margin: 0 0 10px; font-size: 1.05rem; }
-    .detail p + p { margin-top: 14px; }
-    .detail a { color: #f6aabd; font-weight: 650; }
-    .hash { display: block; margin: 14px 0; padding: 13px; border-radius: 8px; background: #100d19; color: #ddcbd8; font-size: .74rem; overflow-wrap: anywhere; }
-    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; margin-top: 32px; }
-    .faq h3 { margin: 0 0 8px; font-size: 1rem; }
-    .faq a { color: #f6aabd; }
-    .cta { padding: 38px; border: 1px solid #f5a1b631; border-radius: 16px; background: linear-gradient(110deg, #3c2338, #241b2f); display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-    .cta h2 { margin: 4px 0 8px; }
-    .cta p { margin: 0; color: #d3c3d0; }
-    footer { border-top: 1px solid #ffffff14; padding: 28px 0; color: #a99faf; font-size: .83rem; }
-    .footer-row { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
-    @media (max-width: 800px) { .hero-grid { grid-template-columns: 1fr; gap: 80px; padding-bottom: 68px; } .preview { max-width: 520px; } .steps { grid-template-columns: 1fr; } .nav-links a:not(.nav-download) { display: none; } }
-    @media (max-width: 560px) { .wrap { width: calc(100% - 32px); } .brand small { display: none; } .hero-grid { gap: 65px; padding-top: 56px; } .sun { width: 210px; height: 210px; top: -60px; right: -20px; } .window-body { padding: 22px; } .section { padding: 64px 0; } .details, .faq { grid-template-columns: 1fr; } .cta { align-items: flex-start; flex-direction: column; padding: 26px; } }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  </style>
+  <meta property="og:title" content="Ultimate + Vintage Unlocker">
+  <meta property="og:description" content="Unlock everything in one click. Native Windows installer with controller support, backups and recovery.">
+  <meta property="og:url" content="https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Ccircle cx='11' cy='16' r='3' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M21 13v6M18 16h6' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header>
-    <nav class="wrap nav" aria-label="Main navigation">
-      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">UV</span><span><strong>Ultimate + Vintage</strong><small>Gimzzy-Larp &amp; CNF Larp</small></span></a>
-      <div class="nav-links">
-        <a href="#install">Installation</a>
-        <a href="#safety">Backups &amp; safety</a>
-        <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">GitHub</a>
-        <a class="nav-download" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/download/v1.6.0/Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe">Download</a>
-      </div>
-    </nav>
+
+  <header class="nav" id="topnav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="Ultimate + Vintage Unlocker — home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="9" width="28" height="15" rx="7"/><path d="M11 13.5v6M8 16.5h6"/><circle cx="21.5" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="24.5" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span><strong>Ultimate + Vintage</strong><small>Unlocker setup</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#supported">Supported games</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/GimzzyUnlockerInstaller.exe">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+        Download
+      </a>
+    </div>
   </header>
+
   <main id="main">
-    <section class="hero" id="top">
+    <!-- Hero -->
+    <section class="hero">
       <div class="wrap hero-grid">
-        <div>
-          <p class="eyebrow">Windows installer &middot; v1.6.0</p>
-          <h1>Your Ultimate.<br><span>Your Vintage.</span></h1>
-          <p class="lead">One installer for the Ultimate Edition and Vintage Vice City Pack unlocker, with controller support and a straightforward way back. Made for Gimzzy-Larp and CNF Larp.</p>
-          <div class="actions">
-            <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/download/v1.6.0/Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe"><span aria-hidden="true">&#8595;</span> Download installer</a>
-            <a class="text-link" href="#install">See how it works &rarr;</a>
+        <div class="hero-copy reveal">
+          <span class="eyebrow"><span class="dot"></span> v1.6.0 · Native Rust installer</span>
+          <h1>Unlock everything<br>in <span class="grad">one click.</span></h1>
+          <p class="lead">Installs the Ultimate Edition unlock, the Vintage Vice City Pack and controller support into your existing game folder. Launch the game the way you always do.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/GimzzyUnlockerInstaller.exe">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+              Download for Windows
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.17c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28 5.23 1.28-5.23 1.28-1.06 0 2.85-.25 5.2-2.14 6.36.48.37.93 1.1.93 2.22v3.29c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              View on GitHub
+            </a>
           </div>
-          <p class="hero-note">One .exe &middot; No extraction &middot; Windows PowerShell 5.1</p>
+          <ul class="meta-row">
+            <li>Windows 10 / 11</li>
+            <li>Single 5 MB exe</li>
+            <li>No drivers</li>
+            <li>No admin needed</li>
+          </ul>
         </div>
-        <aside class="preview" aria-label="Package overview">
-          <div class="sun" aria-hidden="true"></div>
-          <div class="window">
-            <div class="window-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="window-label">PACKAGE OVERVIEW</span></div>
-            <div class="window-body">
-              <span class="window-kicker">Ultimate + Vintage</span>
-              <h2>One download. Your packs.</h2>
-              <p>Designed to install the supplied unlocker into your existing game folder.</p>
-              <div class="pack-list">
-                <div class="pack"><span class="pack-icon" aria-hidden="true">U</span><span><strong>Ultimate Edition</strong><small>Unlocker included</small></span></div>
-                <div class="pack"><span class="pack-icon" aria-hidden="true">V</span><span><strong>Vintage Vice City Pack</strong><small>Unlocker included</small></span></div>
+
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="mock">
+            <div class="mock-titlebar"><span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span><span class="mock-title">Ultimate + Vintage — Unlocker setup</span></div>
+            <div class="mock-body">
+              <aside class="mock-side">
+                <strong>Ultimate + Vintage</strong>
+                <span class="mock-sub">Unlocker setup</span>
+                <ol class="mock-steps">
+                  <li class="on"><span>1</span><div><b>Choose your game folder</b><small>Select the bin folder with larp.exe</small></div></li>
+                  <li><span>2</span><div><b>Pick your controller</b><small>Select the joystick number</small></div></li>
+                  <li><span>3</span><div><b>Confirm and play</b><small>Install and launch normally</small></div></li>
+                </ol>
+                <div class="mock-safe"><b>Safe by design</b><small>Every replaced file is backed up first.</small></div>
+              </aside>
+              <div class="mock-main">
+                <span class="mock-status">Step 1 of 3 — Choose your game folder</span>
+                <span class="mock-hero">Unlock everything in one click.</span>
+                <span class="mock-text">Installs Ultimate Edition, the Vintage Vice City Pack and controller support.</span>
+                <span class="mock-path">C:\Games\Gimzzy-Larp\bin&nbsp;&nbsp;(found automatically)</span>
+                <span class="mock-btn">Install + controller</span>
+                <div class="mock-card">
+                  <b>Recovery</b>
+                  <span>Undo or manage a previous installation at any time.</span>
+                  <div class="mock-card-btns"><i>Restore a backup</i><i>Restore original</i><i>Disable unlocker</i></div>
+                </div>
               </div>
-              <div class="window-foot"><span>Existing game install required</span><b>Windows</b></div>
             </div>
           </div>
-        </aside>
+        </div>
       </div>
     </section>
-    <div class="strip"><div class="wrap strip-inner"><span>One installer file</span><span>Controller support included</span><span>Backup before replacement</span><span>Keep your existing launcher</span></div></div>
-    <section class="section wrap" id="install">
-      <span class="kicker">Getting started</span>
-      <h2>In, installed, and ready.</h2>
-      <p class="intro">No pile of extracted files. Close the game first, then choose your existing game folder when prompted.</p>
-      <div class="steps">
-        <article class="step"><span class="step-number">01 / DOWNLOAD</span><h3>Open the installer</h3><p>Download the single <code>.exe</code> above and double-click it. The installer is unsigned, so Windows may show a security warning.</p></article>
-        <article class="step"><span class="step-number">02 / INSTALL</span><h3>Choose your game</h3><p>Select <strong>Install + controller</strong>, choose the game&rsquo;s <code>bin</code> folder, and enter the joystick number. Use <strong>Check controller</strong> if unsure.</p></article>
-        <article class="step"><span class="step-number">03 / PLAY</span><h3>Start as usual</h3><p>Confirm the installation, then launch using your existing <code>play.cmd</code>. No replacement launcher or driver is installed.</p></article>
+
+    <!-- Supported strip -->
+    <section class="strip">
+      <div class="wrap strip-inner reveal">
+        <span class="strip-label">Works with</span>
+        <span class="chip">Gimzzy-Larp</span>
+        <span class="chip">CNF Larp</span>
+        <span class="chip">LarpCity</span>
+        <span class="chip">larp-amd</span>
+        <span class="chip">MiniXS</span>
+        <span class="chip">MiniVI</span>
       </div>
     </section>
-    <section class="section wrap" id="safety">
-      <span class="kicker">Know before you install</span>
-      <h2>Simple to install.<br>Clear about what changes.</h2>
-      <p class="intro">The installer needs an existing game installation and permission to write to its <code>bin</code> folder. It does not create the game installation.</p>
-      <div class="details">
-        <article class="detail">
-          <h3>A way back is built in.</h3>
-          <p>A different existing <code>xinput1_4.dll</code> is backed up before replacement. Existing controller slot files are backed up too, and an unrelated companion DLL is not overwritten.</p>
-          <p>Run the same installer and choose <strong>Restore a backup</strong> or <strong>Restore original unlocker</strong>. The companion and slot file remain but are unused by the restored unlocker.</p>
+
+    <!-- Features -->
+    <section id="features" class="section wrap">
+      <p class="kicker reveal">Features</p>
+      <h2 class="reveal">Everything in one small exe</h2>
+      <p class="section-lead reveal">A native Rust installer — no PowerShell, no extraction, no internet connection needed.</p>
+      <div class="grid">
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></div>
+          <h3>One-click install</h3>
+          <p>Unlocker DLL, controller proxy and slot config in a single guided wizard. Three steps and you are playing.</p>
         </article>
-        <article class="detail">
-          <h3>Verify your download.</h3>
-          <p>The installer and bundled unlocker are unsigned. The unlocker has no source or independent security review. A matching hash identifies the file, not its origin or safety.</p>
-          <code class="hash">SHA-256 (installer)<br>F6FCA2F5DD505A6467675AB630247CA4BDFADB4E4C01DCBA07C9A3B7CD3B03D5</code>
-          <p><a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker#verify-the-installer">See verification instructions &rarr;</a></p>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9h4M8 7v4"/><circle cx="15.5" cy="10" r=".6" fill="currentColor"/><circle cx="18" cy="12.5" r=".6" fill="currentColor"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.7 4A3 3 0 0 0 5.8 17h.6a3 3 0 0 0 2.3-1.1L10 14.5h4l1.3 1.4a3 3 0 0 0 2.3 1.1h.6a3 3 0 0 0 3-2.4l.7-4A4.7 4.7 0 0 0 17.3 5Z"/></svg></div>
+          <h3>Controller support</h3>
+          <p>Pick your joystick number (0–255) in the wizard. A built-in diagnostic shows live XInput and joystick readings so you find the right one.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Safe by design</h3>
+          <p>Every replaced file is backed up first, with a unique backup name. Your <code>play.cmd</code> is never touched, and foreign DLLs are refused rather than overwritten.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+          <h3>Automatic detection</h3>
+          <p>Finds your game folder in Documents, Desktop, Downloads and Program Files — including renamed folders and `<code>bin</code>` layouts you might not expect.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg></div>
+          <h3>Recovery built in</h3>
+          <p>Restore any backup, reinstall the original unlocker, or disable it completely — anytime, straight from the installer.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></div>
+          <h3>Controller diagnostic</h3>
+          <p><code>--check-controller</code> samples XInput and the legacy joystick API live, with device names — nothing is saved or sent anywhere.</p>
         </article>
       </div>
     </section>
-    <section class="section wrap" id="questions">
-      <span class="kicker">Frequently asked</span>
-      <h2>A few things to know.</h2>
-      <div class="faq">
-        <article><h3>What does this unlock?</h3><p>The supplied DLL is intended to unlock the Ultimate Edition and Vintage Vice City Pack. The publisher reports the unlocks work in-game; this has not been independently verified.</p></article>
-        <article><h3>Which folders are supported?</h3><p>Select an existing Gimzzy-Larp <code>bin</code> folder or a CNF Larp <code>bin</code> folder containing <code>larp.exe</code>.</p></article>
-        <article><h3>Will every controller work?</h3><p>No. The user reported this release working, but support varies by device. The fallback does not provide triggers or rumble and may not help a controller already detected by XInput.</p></article>
-        <article><h3>Where can I inspect the source?</h3><p>The <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">installer source</a> is available on GitHub. The bundled unlocker DLL is distributed without source.</p></article>
+
+    <!-- Supported -->
+    <section id="supported" class="section wrap">
+      <p class="kicker reveal">Supported games</p>
+      <h2 class="reveal">Finds your setup, whichever fork you run</h2>
+      <div class="grid grid-3">
+        <article class="card reveal">
+          <h3><code>bin</code> + <code>larp.exe</code></h3>
+          <p>Gimzzy-Larp, CNF Larp, LarpCity and larp-amd all ship the game as <code>bin\larp.exe</code> under some top folder. Select that <code>bin</code> folder — any top-folder name works.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Gimzzy 2.0 – 4.0 variants</h3>
+          <p>Different top-folder names across Gimzzy releases are accepted automatically, as long as the <code>bin</code> folder contains <code>larp.exe</code>.</p>
+        </article>
+        <article class="card reveal">
+          <h3>MiniXS / MiniVI</h3>
+          <p>MiniXS ships a loose <code>MiniXS.exe</code> with no <code>bin</code> folder. Select the folder containing the executable and the DLL lands right beside it.</p>
+        </article>
+      </div>
+      <p class="note reveal">Game updates may overwrite files in <code>bin</code> — if the unlock disappears after an update, just rerun the installer.</p>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="section wrap">
+      <p class="kicker reveal">How it works</p>
+      <h2 class="reveal">Playing in three steps</h2>
+      <ol class="steps-grid">
+        <li class="card reveal"><span class="step-num">1</span><h3>Choose your game folder</h3><p>The installer auto-detects your game folder, or browse to the <code>bin</code> folder with <code>larp.exe</code> (or the MiniXS folder).</p></li>
+        <li class="card reveal"><span class="step-num">2</span><h3>Pick your controller</h3><p>Select the joystick number — usually <code>0</code>. Press <em>Check controller</em> and wiggle the sticks to identify the right one.</p></li>
+        <li class="card reveal"><span class="step-num">3</span><h3>Confirm and play</h3><p>Click <em>Install + controller</em>, confirm, and launch the game with your existing launcher as always.</p></li>
+      </ol>
+    </section>
+
+    <!-- Safety -->
+    <section id="safety" class="section wrap">
+      <p class="kicker reveal">Safety &amp; transparency</p>
+      <h2 class="reveal">Know before you install</h2>
+      <div class="grid grid-2">
+        <article class="card warn reveal">
+          <h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg> Unsigned DLLs</h3>
+          <p>The supplied <code>xinput1_4.dll</code> is unsigned and its origin has not been independently verified. A DLL runs code inside the game process — only use it if you trust the source and are entitled to use the content. Windows SmartScreen may warn you; that is expected for unsigned binaries.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Verify your download</h3>
+          <p>SHA-256 of <code>GimzzyUnlockerInstaller.exe</code> (v1.6.0):</p>
+          <div class="hash-box">
+            <code id="exe-hash">9B7333667EF8B6841E330DF1ECFDA41A712591995FB0E1E061081BEDF740321B</code>
+            <button class="btn btn-ghost btn-sm" id="copy-hash" type="button">Copy</button>
+          </div>
+          <p class="small">Check with <code>Get-FileHash .\GimzzyUnlockerInstaller.exe -Algorithm SHA256</code> in PowerShell. The hash proves the file matches the published one — not that it is safe.</p>
+        </article>
       </div>
     </section>
-    <section class="section wrap">
-      <div class="cta">
-        <div><span class="kicker">Ready when you are</span><h2>One download, then play.</h2><p>Get the Ultimate + Vintage Pack Unlocker installer for Windows.</p></div>
-        <a class="button" href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/releases/download/v1.6.0/Gimzzy-Ultimate-Vintage-Unlocker-v1.6.0.exe"><span aria-hidden="true">&#8595;</span> Download installer</a>
+
+    <!-- FAQ -->
+    <section id="faq" class="section wrap">
+      <p class="kicker reveal">FAQ</p>
+      <h2 class="reveal">Questions, answered</h2>
+      <div class="faq-list">
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">Which folder do I pick?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>Pick the <code>bin</code> folder that contains <code>larp.exe</code> — not the game root folder. For MiniXS/MiniVI, pick the folder containing <code>MiniXS.exe</code>. If the installer found your folder automatically, you can keep it. The installer validates the folder and refuses anything that does not look like a supported game folder.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">Do I need administrator rights or drivers?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>No. The installer never asks for elevation and installs no drivers. You only need write access to the selected game folder. Close the game while installing so the DLL is not locked.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">My controller does not work in game. What now?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>Run <em>Check controller</em> in the installer (or <code>GimzzyUnlockerInstaller.exe --check-controller</code>) and move the sticks and buttons — the joystick index whose readings change is the one to select. Rerun the installer with that number. Note the diagnostic reads Windows APIs, not the game; a detected device is not a guarantee it works in-game.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">How do I undo the installation?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>Open the installer and use the <strong>Recovery</strong> card: restore any <code>xinput1_4.dll.backup-*</code> file the installer created, reinstall the original unlocker, or disable the unlocker completely. Backups live in the same <code>bin</code> folder.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">Does it work after a game update?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>Updates can overwrite files in <code>bin</code>, which may remove the unlock. Simply rerun the installer after updating — it detects the already-configured setup and only changes what is needed.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">Windows says the file is unrecognized. Is it a virus?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>SmartScreen flags unsigned binaries — this installer and the bundled DLL have no Authenticode signature, so the warning is expected. You can verify the SHA-256 hash above matches the published release. Whether you trust the payloads is your decision; see the safety note.</p></div>
+        </div>
       </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band wrap reveal">
+      <h2>Ready to unlock?</h2>
+      <p>One 5 MB exe. Three steps. Backups included.</p>
+      <a class="btn btn-primary btn-lg" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/GimzzyUnlockerInstaller.exe">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+        Download GimzzyUnlockerInstaller.exe
+      </a>
     </section>
   </main>
-  <footer><div class="wrap footer-row"><span>Ultimate + Vintage Pack Unlocker &middot; Gimzzy-Larp &amp; CNF Larp</span><span><a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker/blob/main/LICENSE">License scope</a> &nbsp;&middot;&nbsp; <a href="https://github.com/Qu34tin/GIMZZY-Larp-Ultimate-Edtn-Plus-Vintage-Vice-City-Pack-Unlocker">GitHub</a></span></div></footer>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="9" width="28" height="15" rx="7"/><path d="M11 13.5v6M8 16.5h6"/><circle cx="21.5" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="24.5" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span><strong>Ultimate + Vintage</strong><small>Unlocker setup</small></span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="#top">Back to top</a>
+      </nav>
+      <p class="footer-note">Installer source in this repository is MIT licensed. Bundled DLL payloads are provided as-is, unsigned, without warranty. Use at your own risk.</p>
+      <p class="footer-note">© <span id="year">2026</span> VI-Larp-UED-VVC-Unlocker contributors</p>
+    </div>
+  </footer>
 </body>
 </html>

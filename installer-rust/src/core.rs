@@ -14,7 +14,7 @@ pub const EXPECTED_PROXY_HASH: &str =
     "5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4";
 
 pub const ORIGINAL_DLL: &[u8] = include_bytes!("../../xinput1_4.dll");
-pub const PROXY_DLL: &[u8] = include_bytes!("../../Experimental XInput Proxy/xinput1_4.dll");
+pub const PROXY_DLL: &[u8] = include_bytes!("../../proxy/xinput1_4.dll");
 
 const COMPANION_NAME: &str = "unlocker_original.dll";
 const SLOT_FILE_NAME: &str = "gimzzy_controller_slot.txt";
