@@ -14,8 +14,6 @@
 
 A single native Windows executable (written in Rust) that installs the supplied `xinput1_4.dll` unlocker plus an experimental controller proxy into your existing game folder. No extraction, no drivers, no launcher modifications — launch the game the way you always do.
 
-> ⚠️ **Trust note:** The bundled DLLs are unsigned and their origin has not been independently verified. A DLL executes code when loaded by the game. Only use this if you trust the source and are entitled to use the content. Windows SmartScreen may warn about the unsigned installer — choose *More info → Run anyway* only if you trust it.
-
 ## Supported game layouts
 
 | Layout | What to select |
