@@ -39,24 +39,67 @@ fn new_id() -> String {
 }
 
 /// Executables that mark a supported game/install folder.
-const LARP_EXE_MARKERS: &[&str] = &["larp.exe"];
+const GAME_EXE_MARKERS: &[&str] = &["larp.exe", "larpcity.exe", "gimzzy.exe", "cnf.exe"];
 const MINIXS_EXE_MARKERS: &[&str] = &["MiniXS.exe", "MiniVI.exe"];
 
 fn has_any_file(dir: &Path, names: &[&str]) -> bool {
     names.iter().any(|name| dir.join(name).is_file())
 }
 
+fn find_marker<'a>(dir: &Path, names: &[&'a str]) -> Option<&'a str> {
+    names.iter().copied().find(|name| dir.join(name).is_file())
+}
+
+/// First `.exe` in a folder, if any. Fallback for builds whose executable is
+/// not one of the known markers (e.g. a renamed LarpCity binary).
+fn first_exe(dir: &Path) -> Option<PathBuf> {
+    let entries = fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_file()
+            && path
+                .extension()
+                .map(|e| e.eq_ignore_ascii_case("exe"))
+                .unwrap_or(false)
+        {
+            return Some(path);
+        }
+    }
+    None
+}
+
+/// The game executable inside an install folder, preferring known markers.
+pub fn find_game_exe(bin: &Path) -> Option<PathBuf> {
+    if let Some(name) = find_marker(bin, GAME_EXE_MARKERS) {
+        return Some(bin.join(name));
+    }
+    if let Some(name) = find_marker(bin, MINIXS_EXE_MARKERS) {
+        return Some(bin.join(name));
+    }
+    first_exe(bin)
+}
+
+/// File name of the game executable in an install folder, if one is present.
+pub fn detected_exe_name(bin: &Path) -> Option<String> {
+    find_game_exe(bin).and_then(|p| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+    })
+}
+
 /// Validate a user-selected folder and return the install folder.
 ///
-/// Accepted layouts (case-insensitive):
-/// * any folder named `bin` containing `larp.exe` (Gimzzy-Larp, CNF Larp,
-///   Gimzzy 2.0.0-4.0.0 with varying top-folder names, LarpCity, larp-amd);
+/// Accepted picks (case-insensitive), in priority order:
+/// * a top folder whose `bin` subfolder contains a game executable
+///   (`...\Larp` resolves to `...\Larp\bin`; Gimzzy-Larp, CNF Larp, LarpCity,
+///   larp-amd, ...). Any `.exe` in `bin` counts, so renamed binaries work;
+/// * a folder named `bin` containing a game executable;
 /// * a `Gimzzy-Larp\bin` folder even before `larp.exe` is present (legacy);
-/// * any folder containing `MiniXS.exe` or `MiniVI.exe` (MiniXS has no
-///   `bin` folder; the DLL belongs beside the executable).
+/// * a folder containing a known game executable such as `MiniXS.exe` or
+///   `MiniVI.exe` (loose layouts; the DLL belongs beside the executable).
 pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
     if !path.is_dir() {
-        return Err("Choose an existing game bin folder.".to_string());
+        return Err("Choose an existing game folder.".to_string());
     }
     let full = std::path::absolute(path)
         .map_err(|e| format!("Cannot resolve folder {}: {e}", path.display()))?;
@@ -70,17 +113,77 @@ pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy().eq_ignore_ascii_case("Gimzzy-Larp"))
         .unwrap_or(false);
-    let has_larp_exe = has_any_file(&full, LARP_EXE_MARKERS);
-    let has_minixs_exe = has_any_file(&full, MINIXS_EXE_MARKERS);
 
-    let bin_ok = dir_name == "bin" && (has_larp_exe || parent_is_gimzzy);
-    if !bin_ok && !has_minixs_exe {
-        return Err(
-            "Select your game bin folder containing larp.exe, or the folder containing MiniXS.exe."
-                .to_string(),
-        );
+    let has_marker_exe = |dir: &Path| {
+        find_marker(dir, GAME_EXE_MARKERS).is_some()
+            || find_marker(dir, MINIXS_EXE_MARKERS).is_some()
+    };
+    let has_game_exe = |dir: &Path| has_marker_exe(dir) || first_exe(dir).is_some();
+
+    // Top-folder pick: "...\Larp" -> "...\Larp\bin".
+    let bin_sub = full.join("bin");
+    if bin_sub.is_dir() && has_game_exe(&bin_sub) {
+        return Ok(bin_sub);
     }
-    Ok(full)
+    // Bin-folder pick: "...\Larp\bin".
+    if dir_name == "bin" && has_game_exe(&full) {
+        return Ok(full);
+    }
+    // Legacy: Gimzzy-Larp\bin before larp.exe is present.
+    if dir_name == "bin" && parent_is_gimzzy {
+        return Ok(full);
+    }
+    // Loose-executable layouts (MiniXS/MiniVI and other marker exes).
+    if has_marker_exe(&full) {
+        return Ok(full);
+    }
+    Err(
+        "Select your game folder or its bin folder (the folder containing larp.exe), or the folder containing MiniXS.exe."
+            .to_string(),
+    )
+}
+
+/// Which game "runner" lives in a bin folder. The unlock payload patches the
+/// original Gimzzy runner (and CNF forks of it). LarpCity (larpcity/larp) is
+/// a separate Xbox-emulator runner: its licensing checks live in the
+/// emulated title, so the unlock patch cannot apply there — only the
+/// controller proxy is useful on that build.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RunnerKind {
+    Gimzzy,
+    LarpCity,
+    Unknown,
+}
+
+/// SHA-256 of known Gimzzy `larp.exe` builds.
+const GIMZZY_EXE_HASHES: &[&str] = &[
+    "F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35",
+];
+/// SHA-256 of known LarpCity `larp.exe` builds (v1.3.0).
+const LARPCITY_EXE_HASHES: &[&str] = &[
+    "486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C",
+];
+
+pub fn classify_runner(bin: &Path) -> RunnerKind {
+    if let Some(exe) = find_game_exe(bin) {
+        if let Ok(hash) = file_sha256_hex(&exe) {
+            if GIMZZY_EXE_HASHES.contains(&hash.as_str()) {
+                return RunnerKind::Gimzzy;
+            }
+            if LARPCITY_EXE_HASHES.contains(&hash.as_str()) {
+                return RunnerKind::LarpCity;
+            }
+        }
+    }
+    // Corroborate via the package BUILD.txt beside bin (LarpCity ships one).
+    if let Some(parent) = bin.parent() {
+        if let Ok(text) = fs::read_to_string(parent.join("BUILD.txt")) {
+            if text.to_lowercase().contains("larpcity") {
+                return RunnerKind::LarpCity;
+            }
+        }
+    }
+    RunnerKind::Unknown
 }
 
 /// Replace `target` with `bytes`, backing up any previous file.
@@ -333,13 +436,6 @@ pub fn find_game_bin_auto() -> Option<PathBuf> {
     let patterns = [
         "gimzzy", "cnf", "larp", "ultimate", "vintage", "minixs", "minivi",
     ];
-    let bin_markers = [
-        "xinput1_4.dll",
-        "larp.exe",
-        "play.cmd",
-        "Gimzzy.exe",
-        "CNF.exe",
-    ];
 
     let mut checked: Vec<String> = Vec::new();
     for root in roots {
@@ -366,23 +462,19 @@ pub fn find_game_bin_auto() -> Option<PathBuf> {
             // larp-amd), any folder whose bin contains larp.exe qualifies;
             // get_game_bin still performs the authoritative validation.
             let bin_has_larp = bin.join("larp.exe").is_file();
-            if !name_matches && !bin_has_larp {
+            let has_minixs = has_any_file(&dir, MINIXS_EXE_MARKERS);
+            if !name_matches && !bin_has_larp && !has_minixs {
                 continue;
             }
-            // Loose-executable layouts (MiniXS): the folder itself is the target.
-            if has_any_file(&dir, MINIXS_EXE_MARKERS) {
-                if let Ok(found) = get_game_bin(&dir) {
+            // get_game_bin resolves top-folder picks to their bin subfolder
+            // and loose-executable folders (MiniXS) to themselves.
+            if let Ok(found) = get_game_bin(&dir) {
+                return Some(found);
+            }
+            if bin.is_dir() {
+                if let Ok(found) = get_game_bin(&bin) {
                     return Some(found);
                 }
-            }
-            if !bin.is_dir() {
-                continue;
-            }
-            if bin_markers.iter().all(|m| !bin.join(m).is_file()) {
-                continue;
-            }
-            if let Ok(found) = get_game_bin(&bin) {
-                return Some(found);
             }
         }
     }
@@ -479,15 +571,43 @@ mod tests {
     }
 
     #[test]
-    fn invalid_folders_rejected() {
-        let root = temp_root("reject");
+    fn folder_picks_accepted_and_rejected() {
+        let root = temp_root("picks");
+        // Top-folder pick resolves to its bin folder.
+        let cnf_bin = layout(&root, "CNF Larp", "bin", &["larp.exe"]);
+        assert_eq!(get_game_bin(cnf_bin.parent().unwrap()).unwrap(), cnf_bin);
+        // Loose marker-exe folder (no bin layout) is accepted as-is.
+        let loose = layout(&root, "Whatever", "not-bin", &["larp.exe"]);
+        assert_eq!(get_game_bin(&loose).unwrap(), loose);
+        // Bin with an unrecognised exe name is accepted (renamed binaries).
+        let odd_bin = layout(&root, "Odd", "bin", &["LarpCity64.exe"]);
+        assert_eq!(get_game_bin(&odd_bin).unwrap(), odd_bin);
+        assert_eq!(get_game_bin(odd_bin.parent().unwrap()).unwrap(), odd_bin);
+
+        // Rejections: empty bin, empty plain folder, missing path.
         let bad_bin = layout(&root, "Other", "bin", &[]);
-        let not_bin = layout(&root, "Other2", "not-bin", &["larp.exe"]);
-        let cnf = layout(&root, "CNF Larp", "bin", &["larp.exe"]);
         assert!(get_game_bin(&bad_bin).is_err());
-        assert!(get_game_bin(&not_bin).is_err());
+        let empty = root.join("Empty");
+        fs::create_dir_all(&empty).unwrap();
+        assert!(get_game_bin(&empty).is_err());
         assert!(get_game_bin(&root.join("missing").join("bin")).is_err());
-        assert!(get_game_bin(cnf.parent().unwrap()).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn runner_classification() {
+        let root = temp_root("runner");
+        // LarpCity is identified via the BUILD.txt beside bin.
+        let lc_bin = layout(&root, "Larp", "bin", &["larp.exe"]);
+        fs::write(
+            lc_bin.parent().unwrap().join("BUILD.txt"),
+            b"LarpCity v1.3.0 - Windows",
+        )
+        .unwrap();
+        assert_eq!(classify_runner(&lc_bin), RunnerKind::LarpCity);
+        // Unknown build: no BUILD.txt, unrecognised exe hash.
+        let gz_bin = layout(&root, "Gimzzy-Larp", "bin", &["larp.exe"]);
+        assert_eq!(classify_runner(&gz_bin), RunnerKind::Unknown);
         let _ = fs::remove_dir_all(&root);
     }
 

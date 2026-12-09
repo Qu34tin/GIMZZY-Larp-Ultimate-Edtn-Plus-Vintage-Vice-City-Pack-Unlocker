@@ -20,11 +20,12 @@ A single native Windows executable (written in Rust) that installs the supplied 
 
 | Layout | What to select |
 | --- | --- |
-| Gimzzy-Larp / CNF Larp / LarpCity / larp-amd | The `bin` folder containing `larp.exe` |
-| Gimzzy 2.0–4.0 (any top-folder name) | Its `bin` folder containing `larp.exe` |
+| Gimzzy-Larp / CNF Larp / larp-amd | The game folder or its `bin` folder containing `larp.exe` |
+| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — **controller support only**: the unlock patch targets the Gimzzy/CNF runner and does not apply to LarpCity's runner (the installer detects this and warns before installing) |
+| Gimzzy 2.0–4.0 (any top-folder name) | The top folder or its `bin` folder containing `larp.exe` |
 | MiniXS / MiniVI | The folder containing `MiniXS.exe` or `MiniVI.exe` |
 
-The installer auto-detects a matching folder in your Documents, Desktop, Downloads and Program Files folders, and validates every selection before touching any file.
+The installer auto-detects a matching folder in your Documents, Desktop, Downloads and Program Files folders, and validates every selection before touching any file. You can pick either the top game folder (e.g. `…\Larp`) or its `bin` folder — the installer resolves both and shows which executable and runner it detected.
 
 ## Installation
 
@@ -50,10 +51,10 @@ Run `GimzzyUnlockerInstaller.exe --check-controller [seconds]` (1–120, default
 
 ## Verify your download
 
-SHA-256 of `GimzzyUnlockerInstaller.exe` (v1.6.0):
+SHA-256 of `GimzzyUnlockerInstaller.exe` (v1.7.0):
 
 ```text
-9B7333667EF8B6841E330DF1ECFDA41A712591995FB0E1E061081BEDF740321B
+888BFE58681E521C63C4C570528DC6A21608AE231D93A0E7ABEF66F7D5027452
 ```
 
 ```powershell

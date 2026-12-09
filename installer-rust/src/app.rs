@@ -5,19 +5,25 @@ use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, Vec2}
 use std::path::PathBuf;
 
 const PURPLE: Color32 = Color32::from_rgb(124, 58, 237); // #7c3aed
-const SIDEBAR: Color32 = Color32::from_rgb(46, 16, 101); // #2e1065
-const SIDEBAR_LIGHT: Color32 = Color32::from_rgb(167, 139, 250); // #a78bfa
-const SIDEBAR_XLIGHT: Color32 = Color32::from_rgb(196, 181, 253); // #c4b5fd
-const INK: Color32 = Color32::from_rgb(15, 23, 42); // #0f172a
-const MUTED: Color32 = Color32::from_rgb(100, 116, 139); // #64748b
-const BG: Color32 = Color32::from_rgb(247, 249, 251); // #f7f9fb
-const BORDER: Color32 = Color32::from_rgb(226, 232, 240); // #e2e8f0
-const DANGER: Color32 = Color32::from_rgb(185, 28, 28);
+const VIOLET: Color32 = Color32::from_rgb(167, 139, 250); // #a78bfa
+const VIOLET_LIGHT: Color32 = Color32::from_rgb(196, 181, 253); // #c4b5fd
+const SIDEBAR_BG: Color32 = Color32::from_rgb(23, 12, 51); // #170c33
+const PANEL_BG: Color32 = Color32::from_rgb(14, 10, 28); // #0e0a1c
+const CARD_BG: Color32 = Color32::from_rgb(28, 20, 51); // #1c1433
+const CARD_BG_2: Color32 = Color32::from_rgb(38, 29, 70); // #261d46
+const INSET_BG: Color32 = Color32::from_rgb(9, 6, 20); // #090614
+const BORDER_DARK: Color32 = Color32::from_rgb(58, 42, 102); // #3a2a66
+const INK: Color32 = Color32::from_rgb(244, 241, 251); // #f4f1fb
+const MUTED: Color32 = Color32::from_rgb(167, 155, 196); // #a79bc4
+const FAINT: Color32 = Color32::from_rgb(126, 115, 158); // #7e739e
+const DANGER: Color32 = Color32::from_rgb(248, 113, 113); // #f87171
+const AMBER: Color32 = Color32::from_rgb(251, 191, 36); // #fbbf24
+const GREEN: Color32 = Color32::from_rgb(52, 211, 153); // #34d399
 
 const STEPS: [(&str, &str); 3] = [
     (
         "Choose your game folder",
-        "Select the bin folder with larp.exe, or the MiniXS folder.",
+        "Select the game folder or its bin folder with larp.exe, or the MiniXS folder.",
     ),
     (
         "Pick your controller",
@@ -29,7 +35,10 @@ const STEPS: [(&str, &str); 3] = [
     ),
 ];
 
-const PICKER_TITLE: &str = "Select your game bin folder containing larp.exe, or the folder containing MiniXS.exe.";
+const PICKER_TITLE: &str =
+    "Select your game folder or its bin folder (containing larp.exe), or the folder containing MiniXS.exe.";
+
+const LARPCITY_NOTE: &str = "This folder uses the LarpCity runner. The bundled unlock patch is built for the Gimzzy/CNF runner, so it does not unlock content on this build — controller support will still be installed.";
 
 enum ConfirmAction {
     Install,
@@ -90,11 +99,20 @@ pub struct InstallerApp {
     auto_checked: bool,
     slot: u32,
     modal: Option<Modal>,
+    /// Cached on selection change (hashing a game exe per frame is too slow).
+    exe_name: Option<String>,
+    runner: core::RunnerKind,
 }
 
 impl InstallerApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        cc.egui_ctx.set_visuals(egui::Visuals::light());
+        let mut visuals = egui::Visuals::dark();
+        visuals.panel_fill = PANEL_BG;
+        visuals.window_fill = CARD_BG;
+        visuals.extreme_bg_color = INSET_BG;
+        visuals.override_text_color = Some(INK);
+        cc.egui_ctx.set_visuals(visuals);
+
         let mut app = InstallerApp {
             step: 0,
             bin: None,
@@ -103,6 +121,8 @@ impl InstallerApp {
             auto_checked: false,
             slot: 0,
             modal: None,
+            exe_name: None,
+            runner: core::RunnerKind::Unknown,
         };
         app.refresh_bin_text();
         app
@@ -111,6 +131,8 @@ impl InstallerApp {
     fn refresh_bin_text(&mut self) {
         self.bin_text = match &self.bin {
             Some(path) => {
+                self.exe_name = core::detected_exe_name(path);
+                self.runner = core::classify_runner(path);
                 let text = path.display().to_string();
                 if self.bin_found_auto {
                     format!("{text}  (found automatically)")
@@ -118,7 +140,11 @@ impl InstallerApp {
                     text
                 }
             }
-            None => "No folder selected".to_string(),
+            None => {
+                self.exe_name = None;
+                self.runner = core::RunnerKind::Unknown;
+                "No folder selected".to_string()
+            }
         };
     }
 
@@ -128,6 +154,28 @@ impl InstallerApp {
             1 => "Step 2 of 3 — Pick your controller",
             _ => "Step 3 of 3 — Confirm and play",
         }
+    }
+
+    /// Detection readout for the selected folder (exe + runner compatibility).
+    fn compat_line(&self) -> Option<(String, Color32)> {
+        self.bin.as_ref()?;
+        let exe = self
+            .exe_name
+            .clone()
+            .unwrap_or_else(|| "no game executable found".to_string());
+        Some(match self.runner {
+            core::RunnerKind::Gimzzy => (
+                format!("Detected {exe} — Gimzzy runner: unlock + controller supported."),
+                GREEN,
+            ),
+            core::RunnerKind::LarpCity => (
+                format!(
+                    "Detected {exe} — LarpCity runner: unlock patch not supported here (controller only)."
+                ),
+                AMBER,
+            ),
+            core::RunnerKind::Unknown => (format!("Detected: {exe}"), MUTED),
+        })
     }
 
     /// Open the native folder picker and validate the choice.
@@ -252,13 +300,19 @@ impl InstallerApp {
         };
         match core::install_controller_beta(&bin, self.slot) {
             Ok(result) => {
+                let runner = self.runner;
                 self.step = 0;
                 self.bin = None;
                 self.bin_found_auto = false;
                 self.refresh_bin_text();
+                let body = if runner == core::RunnerKind::LarpCity {
+                    format!("{result}\n\n{LARPCITY_NOTE}")
+                } else {
+                    result
+                };
                 self.modal = Some(Modal::message(
                     "Gimzzy Ultimate & Vintage Installer",
-                    result,
+                    body,
                     false,
                 ));
             }
@@ -270,26 +324,38 @@ impl InstallerApp {
 
     fn draw_sidebar(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("sidebar")
-            .exact_width(300.0)
+            .exact_width(272.0)
             .frame(
                 egui::Frame::default()
-                    .fill(SIDEBAR)
-                    .inner_margin(egui::Margin::symmetric(28.0, 28.0)),
+                    .fill(SIDEBAR_BG)
+                    .inner_margin(egui::Margin::symmetric(24.0, 26.0)),
             )
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
                     ui.label(
-                        RichText::new("Ultimate + Vintage")
-                            .size(20.0)
+                        RichText::new("ULTIMATE + VINTAGE")
+                            .size(11.0)
+                            .strong()
+                            .color(VIOLET),
+                    );
+                    ui.add_space(3.0);
+                    ui.label(
+                        RichText::new("Unlocker setup")
+                            .size(22.0)
                             .strong()
                             .color(Color32::WHITE),
                     );
+                    ui.add_space(6.0);
                     ui.label(
-                        RichText::new("Unlocker setup")
-                            .size(12.0)
-                            .color(SIDEBAR_LIGHT),
+                        RichText::new(
+                            "Ultimate Edition + Vintage Vice City Pack, with controller support.",
+                        )
+                        .size(12.0)
+                        .color(MUTED),
                     );
-                    ui.add_space(42.0);
+                    ui.add_space(12.0);
+                    ui.separator();
+                    ui.add_space(20.0);
 
                     for (i, (title, desc)) in STEPS.iter().enumerate() {
                         let current = i == self.step;
@@ -300,13 +366,15 @@ impl InstallerApp {
                                 ui.allocate_exact_size(Vec2::new(26.0, 26.0), Sense::click());
                             let painter = ui.painter();
                             let center = rect.center();
-                            if current || done {
+                            if current {
+                                painter.circle_filled(center, 13.0, VIOLET_LIGHT);
+                            } else if done {
                                 painter.circle_filled(center, 13.0, PURPLE);
                             } else {
                                 painter.circle_stroke(
                                     center,
                                     13.0,
-                                    Stroke::new(1.5_f32, SIDEBAR_LIGHT),
+                                    Stroke::new(1.5_f32, VIOLET),
                                 );
                             }
                             painter.text(
@@ -314,10 +382,12 @@ impl InstallerApp {
                                 Align2::CENTER_CENTER,
                                 (step_index + 1).to_string(),
                                 FontId::proportional(13.0),
-                                if current || done {
+                                if current {
+                                    SIDEBAR_BG
+                                } else if done {
                                     Color32::WHITE
                                 } else {
-                                    SIDEBAR_XLIGHT
+                                    VIOLET_LIGHT
                                 },
                             );
                             if resp.clicked() && step_index <= self.step {
@@ -329,9 +399,9 @@ impl InstallerApp {
                                 let title_color = if current {
                                     Color32::WHITE
                                 } else if done {
-                                    SIDEBAR_XLIGHT
+                                    VIOLET_LIGHT
                                 } else {
-                                    SIDEBAR_LIGHT
+                                    VIOLET
                                 };
                                 let mut title_text =
                                     RichText::new(*title).size(14.0).color(title_color);
@@ -340,9 +410,9 @@ impl InstallerApp {
                                 }
                                 ui.label(title_text);
                                 ui.scope(|ui| {
-                                    ui.set_width(200.0);
+                                    ui.set_width(186.0);
                                     ui.label(
-                                        RichText::new(*desc).size(12.0).color(SIDEBAR_LIGHT),
+                                        RichText::new(*desc).size(12.0).color(MUTED),
                                     );
                                 });
                             });
@@ -352,57 +422,75 @@ impl InstallerApp {
                         }
                     }
 
-                    let spare = ui.available_height() - 64.0;
+                    let spare = ui.available_height() - 96.0;
                     if spare > 0.0 {
                         ui.add_space(spare);
                     }
+                    egui::Frame::default()
+                        .fill(CARD_BG)
+                        .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+                        .rounding(10.0)
+                        .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+                        .show(ui, |ui| {
+                            ui.scope(|ui| {
+                                ui.set_width(196.0);
+                                ui.label(
+                                    RichText::new("Safe by design")
+                                        .size(12.0)
+                                        .strong()
+                                        .color(VIOLET_LIGHT),
+                                );
+                                ui.add_space(3.0);
+                                ui.label(
+                                    RichText::new(
+                                        "Every replaced file is backed up first. Your play.cmd is never touched.",
+                                    )
+                                    .size(12.0)
+                                    .color(MUTED),
+                                );
+                            });
+                        });
+                    ui.add_space(12.0);
                     ui.label(
-                        RichText::new("Safe by design")
-                            .size(12.0)
-                            .strong()
-                            .color(SIDEBAR_XLIGHT),
-                    );
-                    ui.add_space(4.0);
-                    ui.label(
-                        RichText::new(
-                            "Every replaced file is backed up first. Your play.cmd is never touched.",
-                        )
-                        .size(12.0)
-                        .color(SIDEBAR_LIGHT),
+                        RichText::new(format!("Installer v{}", env!("CARGO_PKG_VERSION")))
+                            .size(11.0)
+                            .color(FAINT),
                     );
                 });
             });
     }
 
+    fn summary_row(&self, ui: &mut egui::Ui, label: &str, value: &str, value_color: Color32) {
+        ui.horizontal(|ui| {
+            ui.scope(|ui| {
+                ui.set_width(132.0);
+                ui.label(RichText::new(label).size(13.0).color(MUTED));
+            });
+            ui.label(RichText::new(value.to_string()).size(13.0).color(value_color));
+        });
+        ui.add_space(5.0);
+    }
+
     fn draw_step_body(&mut self, ui: &mut egui::Ui) {
         match self.step {
             0 => {
-                ui.label(RichText::new("Choose your game folder").size(14.0).strong().color(INK));
+                ui.label(RichText::new("Game folder").size(15.0).strong().color(INK));
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Select your game bin folder containing larp.exe, or the folder containing MiniXS.exe.")
+                    RichText::new("Pick your game folder or its bin folder — for example …\\Larp or …\\Larp\\bin. MiniXS: pick the folder containing MiniXS.exe.")
                         .size(13.0)
                         .color(MUTED),
                 );
-                ui.add_space(14.0);
-                ui.horizontal(|ui| {
-                    ui.scope(|ui| {
-                        ui.set_width(470.0);
-                        egui::Frame::default()
-                            .fill(Color32::WHITE)
-                            .stroke(Stroke::new(1.0_f32, BORDER))
-                            .rounding(4.0)
-                            .inner_margin(egui::Margin::symmetric(8.0, 7.0))
-                            .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new(self.bin_text.clone())
-                                        .size(14.0)
-                                        .color(INK),
-                                );
-                            });
-                    });
-                    ui.add_space(8.0);
-                    if ui.add(primary_button("Browse…", Vec2::new(110.0, 36.0))).clicked() {
+                ui.add_space(12.0);
+                let mut shown = self.bin_text.clone();
+                ui.add(
+                    egui::TextEdit::singleline(&mut shown)
+                        .interactive(false)
+                        .font(egui::FontId::monospace(13.0)),
+                );
+                ui.add_space(12.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.add(primary_button("Browse…", Vec2::new(120.0, 38.0))).clicked() {
                         match self.pick_bin() {
                             Ok(Some(path)) => {
                                 self.bin = Some(path);
@@ -415,13 +503,17 @@ impl InstallerApp {
                             }
                         }
                     }
+                    if let Some((text, color)) = self.compat_line() {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(text).size(12.5).color(color));
+                    }
                 });
             }
             1 => {
-                ui.label(RichText::new("Pick your controller").size(14.0).strong().color(INK));
+                ui.label(RichText::new("Controller").size(15.0).strong().color(INK));
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Select the joystick number used by your controller. Usually 0.")
+                    RichText::new("Joystick number of your controller — usually 0. Use Check controller to identify it: run it, then move the sticks and press buttons.")
                         .size(13.0)
                         .color(MUTED),
                 );
@@ -432,161 +524,210 @@ impl InstallerApp {
                             .speed(1)
                             .range(0..=255),
                     );
-                    ui.add_space(14.0);
-                    if ui.add(secondary_button("Check controller", Vec2::new(140.0, 34.0))).clicked() {
+                    ui.add_space(10.0);
+                    for n in 0..=3u32 {
+                        if ui
+                            .add(secondary_button(&n.to_string(), Vec2::new(36.0, 30.0)))
+                            .clicked()
+                        {
+                            self.slot = n;
+                        }
+                        ui.add_space(4.0);
+                    }
+                });
+                ui.add_space(14.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .add(secondary_button("Check controller", Vec2::new(170.0, 38.0)))
+                        .clicked()
+                    {
                         self.spawn_check_controller();
                     }
-                    ui.add_space(8.0);
-                    if ui.add(primary_button("Continue", Vec2::new(130.0, 36.0))).clicked() {
-                        self.step = 2;
-                    }
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("Opens a console window with live readings. Nothing is saved.")
+                            .size(12.0)
+                            .color(FAINT),
+                    );
                 });
             }
             _ => {
-                ui.label(RichText::new("Confirm and play").size(14.0).strong().color(INK));
-                ui.add_space(4.0);
+                ui.label(RichText::new("Confirm and play").size(15.0).strong().color(INK));
+                ui.add_space(10.0);
                 let bin_display = self
                     .bin
                     .as_ref()
                     .map(|p| p.display().to_string())
                     .unwrap_or_default();
-                ui.label(
-                    RichText::new(format!("Bin:\n{bin_display}\nController slot: {}", self.slot))
-                        .size(13.0)
-                        .color(MUTED),
+                self.summary_row(ui, "Game folder", &bin_display, INK);
+                self.summary_row(
+                    ui,
+                    "Game executable",
+                    self.exe_name.as_deref().unwrap_or("—"),
+                    INK,
                 );
+                let (runner_text, runner_color) = match self.runner {
+                    core::RunnerKind::Gimzzy => ("Gimzzy runner (supported)", GREEN),
+                    core::RunnerKind::LarpCity => ("LarpCity runner (controller only)", AMBER),
+                    core::RunnerKind::Unknown => ("Unrecognised build", MUTED),
+                };
+                self.summary_row(ui, "Runner", runner_text, runner_color);
+                self.summary_row(ui, "Controller slot", &self.slot.to_string(), INK);
+                if self.runner == core::RunnerKind::LarpCity {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(LARPCITY_NOTE).size(12.5).color(AMBER));
+                }
             }
         }
     }
 
+    fn card_frame() -> egui::Frame {
+        egui::Frame::default()
+            .fill(CARD_BG)
+            .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+            .rounding(12.0)
+            .inner_margin(egui::Margin::symmetric(20.0, 18.0))
+    }
+
     fn draw_content(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(BG))
+            .frame(
+                egui::Frame::default()
+                    .fill(PANEL_BG)
+                    .inner_margin(egui::Margin::symmetric(34.0, 26.0)),
+            )
             .show(ctx, |ui| {
-                ui.add_space(24.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(46.0);
-                    ui.vertical(|ui| {
-                        ui.set_width(608.0);
-                        ui.label(
-                            RichText::new(self.status_text())
-                                .size(14.0)
-                                .strong()
-                                .color(PURPLE),
-                        );
-                        ui.add_space(6.0);
-                        ui.label(
-                            RichText::new("Unlock everything in one click.")
-                                .size(30.0)
-                                .strong()
-                                .color(INK),
-                        );
-                        ui.add_space(6.0);
-                        ui.label(
-                            RichText::new(
-                                "Installs Ultimate Edition, the Vintage Vice City Pack and controller support. Launch the game the way you always do.",
-                            )
+                ui.vertical(|ui| {
+                    ui.set_max_width(680.0);
+                    ui.label(
+                        RichText::new(self.status_text())
                             .size(13.0)
-                            .color(MUTED),
-                        );
-                        ui.add_space(22.0);
+                            .strong()
+                            .color(VIOLET),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new("Unlock everything in one click.")
+                            .size(29.0)
+                            .strong()
+                            .color(INK),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(
+                            "Installs Ultimate Edition, the Vintage Vice City Pack and controller support. Launch the game the way you always do.",
+                        )
+                        .size(13.0)
+                        .color(MUTED),
+                    );
+                    ui.add_space(20.0);
 
+                    Self::card_frame().show(ui, |ui| {
                         self.draw_step_body(ui);
-                        ui.add_space(18.0);
+                    });
+                    ui.add_space(16.0);
 
-                        let enabled = self.step != 0 || self.bin.is_some();
-                        let mut main_clicked = false;
-                        ui.horizontal(|ui| {
-                            if ui
-                                .add_enabled(
-                                    enabled,
-                                    primary_button("Install + controller", Vec2::new(240.0, 48.0)),
-                                )
+                    let enabled = self.step != 0 || self.bin.is_some();
+                    let main_label = if self.step >= 2 {
+                        "Install + controller"
+                    } else {
+                        "Continue"
+                    };
+                    let mut back_clicked = false;
+                    let mut main_clicked = false;
+                    ui.horizontal(|ui| {
+                        if self.step > 0
+                            && ui
+                                .add(secondary_button("Back", Vec2::new(110.0, 44.0)))
                                 .clicked()
-                            {
-                                main_clicked = true;
-                            }
-                        });
-                        if main_clicked {
-                            match self.step {
-                                0 => self.step = 1,
-                                1 => self.step = 2,
-                                _ => {
-                                    if let Some(bin) = &self.bin {
-                                        self.modal = Some(Modal::Confirm {
-                                            title: "Confirm installation".to_string(),
-                                            body: format!(
-                                                "Install unlocker + controller support in:\n{}\n\nJoystick number: {}\nExisting files are backed up before replacement.",
-                                                bin.display(),
-                                                self.slot
-                                            ),
-                                            action: ConfirmAction::Install,
-                                        });
+                        {
+                            back_clicked = true;
+                        }
+                        if ui
+                            .add_enabled(enabled, primary_button(main_label, Vec2::new(210.0, 44.0)))
+                            .clicked()
+                        {
+                            main_clicked = true;
+                        }
+                    });
+                    if back_clicked && self.step > 0 {
+                        self.step -= 1;
+                    }
+                    if main_clicked {
+                        match self.step {
+                            0 => self.step = 1,
+                            1 => self.step = 2,
+                            _ => {
+                                if let Some(bin) = &self.bin {
+                                    let mut body = format!(
+                                        "Install unlocker + controller support in:\n{}\n\nJoystick number: {}\nExisting files are backed up before replacement.",
+                                        bin.display(),
+                                        self.slot
+                                    );
+                                    if self.runner == core::RunnerKind::LarpCity {
+                                        body.push_str(&format!("\n\n{LARPCITY_NOTE}"));
                                     }
+                                    self.modal = Some(Modal::Confirm {
+                                        title: "Confirm installation".to_string(),
+                                        body,
+                                        action: ConfirmAction::Install,
+                                    });
                                 }
                             }
                         }
+                    }
 
-                        ui.add_space(22.0);
+                    ui.add_space(18.0);
 
-                        // Recovery card.
-                        egui::Frame::default()
-                            .fill(Color32::WHITE)
-                            .stroke(Stroke::new(1.0_f32, BORDER))
-                            .rounding(8.0)
-                            .inner_margin(egui::Margin::symmetric(18.0, 12.0))
-                            .show(ui, |ui| {
-                                ui.set_width(572.0);
-                                ui.label(
-                                    RichText::new("Recovery").size(14.0).strong().color(INK),
-                                );
-                                ui.add_space(2.0);
-                                ui.label(
-                                    RichText::new("Undo or manage a previous installation at any time.")
-                                        .size(12.5)
-                                        .color(MUTED),
-                                );
-                                ui.add_space(12.0);
-                                ui.horizontal(|ui| {
-                                    if ui
-                                        .add(secondary_button("Restore a backup", Vec2::new(156.0, 36.0)))
-                                        .clicked()
-                                    {
-                                        if let Some(modal) = self.start_restore_backup() {
-                                            self.modal = Some(modal);
-                                        }
-                                    }
-                                    ui.add_space(8.0);
-                                    if ui
-                                        .add(secondary_button(
-                                            "Restore original unlocker",
-                                            Vec2::new(186.0, 36.0),
-                                        ))
-                                        .clicked()
-                                    {
-                                        if let Some(modal) = self.start_restore_original() {
-                                            self.modal = Some(modal);
-                                        }
-                                    }
-                                    ui.add_space(8.0);
-                                    if ui
-                                        .add(secondary_button("Disable unlocker", Vec2::new(186.0, 36.0)))
-                                        .clicked()
-                                    {
-                                        if let Some(modal) = self.start_disable() {
-                                            self.modal = Some(modal);
-                                        }
-                                    }
-                                });
-                            });
-
-                        ui.add_space(14.0);
+                    // Recovery card.
+                    Self::card_frame().show(ui, |ui| {
+                        ui.label(RichText::new("Recovery").size(14.0).strong().color(INK));
+                        ui.add_space(2.0);
                         ui.label(
-                            RichText::new("No drivers are installed. The supplied DLL is unsigned.")
-                                .size(11.5)
+                            RichText::new("Undo or manage a previous installation at any time.")
+                                .size(12.5)
                                 .color(MUTED),
                         );
+                        ui.add_space(12.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if ui
+                                .add(secondary_button("Restore a backup", Vec2::new(156.0, 38.0)))
+                                .clicked()
+                            {
+                                if let Some(modal) = self.start_restore_backup() {
+                                    self.modal = Some(modal);
+                                }
+                            }
+                            ui.add_space(8.0);
+                            if ui
+                                .add(secondary_button(
+                                    "Restore original unlocker",
+                                    Vec2::new(196.0, 38.0),
+                                ))
+                                .clicked()
+                            {
+                                if let Some(modal) = self.start_restore_original() {
+                                    self.modal = Some(modal);
+                                }
+                            }
+                            ui.add_space(8.0);
+                            if ui
+                                .add(secondary_button("Disable unlocker", Vec2::new(176.0, 38.0)))
+                                .clicked()
+                            {
+                                if let Some(modal) = self.start_disable() {
+                                    self.modal = Some(modal);
+                                }
+                            }
+                        });
                     });
+
+                    ui.add_space(12.0);
+                    ui.label(
+                        RichText::new("No drivers are installed. The supplied DLL is unsigned — review the safety note before installing.")
+                            .size(11.5)
+                            .color(FAINT),
+                    );
                 });
             });
     }
@@ -614,7 +755,7 @@ impl InstallerApp {
                                     RichText::new("OK").color(Color32::WHITE).size(14.0),
                                 )
                                 .fill(if *error { DANGER } else { PURPLE })
-                                .rounding(6.0)
+                                .rounding(8.0)
                                 .min_size(Vec2::new(96.0, 36.0));
                                 if ui.add(ok).clicked() {
                                     intent = ModalIntent::Close;
@@ -696,23 +837,23 @@ impl eframe::App for InstallerApp {
 fn primary_button(text: &str, size: Vec2) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text.to_string()).color(Color32::WHITE).size(14.0))
         .fill(PURPLE)
-        .rounding(8.0)
+        .rounding(9.0)
         .min_size(size)
 }
 
 fn secondary_button(text: &str, size: Vec2) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text.to_string()).color(INK).size(14.0))
-        .fill(Color32::WHITE)
-        .stroke(Stroke::new(1.0_f32, BORDER))
-        .rounding(8.0)
+        .fill(CARD_BG_2)
+        .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+        .rounding(9.0)
         .min_size(size)
 }
 
 pub fn run() {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1000.0, 660.0])
-            .with_resizable(false)
+            .with_inner_size([1020.0, 640.0])
+            .with_min_inner_size([840.0, 560.0])
             .with_title("Ultimate + Vintage — Unlocker setup"),
         ..Default::default()
     };
