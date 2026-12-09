@@ -84,7 +84,7 @@ function Add-RoundedButton {
         $g = $args[1].Graphics
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $rect = [System.Drawing.RectangleF]::new(0, 0, $sender.Width, $sender.Height)
-        $radius = 10.0f
+        $radius = [single]10
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
         $path.AddArc($rect.X, $rect.Y, $radius, $radius, 180, 90)
         $path.AddArc($rect.Right - $radius, $rect.Y, $radius, $radius, 270, 90)
@@ -185,7 +185,9 @@ for ($i = 0; $i -lt $steps.Count; $i++) {
             $pen = New-Object System.Drawing.Pen($cBorder, 2)
             $g.DrawEllipse($pen, $rc)
             $pen.Dispose()
-            $g.DrawString(([string]($idx + 1)), $fSmall, [System.Drawing.Brushes]::FromArgb(100,116,139), 10.5, 5.5)
+            $tBrush = New-Object System.Drawing.SolidBrush($cMuted)
+            $g.DrawString(([string]($idx + 1)), $fSmall, $tBrush, 10.5, 5.5)
+            $tBrush.Dispose()
         }
     })
     $circle.Add_Click({

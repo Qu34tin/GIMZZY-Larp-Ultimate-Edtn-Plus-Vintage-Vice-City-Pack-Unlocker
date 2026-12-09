@@ -1,8 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$Proxy,
-    [Parameter(Mandatory = $true)][string]$Output,
-    [string]$TestInstallerScript,
-    [string]$VcVars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+    [Parameter(Mandatory = $true)][string]$Output
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
@@ -14,34 +12,13 @@ if ((Get-FileHash -LiteralPath $Proxy -Algorithm SHA256).Hash -ne '5ECEA90C97D43
 if ((Get-FileHash -LiteralPath (Join-Path $repo 'xinput1_4.dll') -Algorithm SHA256).Hash -ne '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF') {
     throw 'The supplied unlocker does not match the working alpha package.'
 }
-$installer = Join-Path $repo 'Installer.ps1'
-$testFlag = ''
-if ($TestInstallerScript) {
-    $installer = $TestInstallerScript
-    $testFlag = '/DSTANDALONE_TEST'
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw 'cargo not found on PATH. Install Rust (rustup) to build the standalone installer.'
 }
-$temp = Join-Path ([System.IO.Path]::GetTempPath()) ("gimzzy-build-" + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path (Join-Path $temp 'bundle') -ErrorAction Stop | Out-Null
-try {
-    $files = @{
-        'Installer.ps1' = $installer
-        'InstallerCore.ps1' = (Join-Path $repo 'InstallerCore.ps1')
-        'xinput1_4.dll' = (Join-Path $repo 'xinput1_4.dll')
-        'ControllerProxy.dll' = $Proxy
-        'BetaInstallerCore.ps1' = (Join-Path $repo 'Experimental XInput Proxy\BetaInstallerCore.ps1')
-        'CheckController.ps1' = (Join-Path $repo 'Controller Diagnostic\CheckController.ps1')
-        'CheckController.cmd' = (Join-Path $repo 'Controller Diagnostic\Check controller.cmd')
-    }
-    foreach ($name in $files.Keys) {
-        Copy-Item -LiteralPath $files[$name] -Destination (Join-Path $temp "bundle\$name") -ErrorAction Stop
-    }
-    $cmd = 'call "{0}" >nul && cd /d "{1}" && rc /nologo /i "{1}" /fo installer.res "{2}\Resources.rc" && cl /nologo /W4 /WX /O2 /MT /DUNICODE /D_UNICODE {4} /Fo:installer.obj "{2}\Installer.c" installer.res /Fe:"{3}" /link /SUBSYSTEM:WINDOWS user32.lib ole32.lib' -f $VcVars, $temp, $PSScriptRoot, $outputPath, $testFlag
-    & $env:ComSpec /d /c $cmd
-    if ($LASTEXITCODE -ne 0 -or -not [System.IO.File]::Exists($outputPath)) {
-        throw "Standalone installer build failed (exit code $LASTEXITCODE)."
-    }
-    Write-Output "Built: $outputPath"
-}
-finally {
-    Remove-Item -LiteralPath $temp -Recurse -Force
-}
+$crate = Join-Path $repo 'installer-rust'
+& cargo build --release --manifest-path (Join-Path $crate 'Cargo.toml')
+if ($LASTEXITCODE -ne 0) { throw "Rust build failed (exit code $LASTEXITCODE)." }
+$built = Join-Path $crate 'target\release\larp-unlocker-installer.exe'
+if (-not [System.IO.File]::Exists($built)) { throw "Built executable not found: $built" }
+Copy-Item -LiteralPath $built -Destination $outputPath -ErrorAction Stop
+Write-Output "Built: $outputPath"
