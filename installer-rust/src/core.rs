@@ -1,0 +1,580 @@
+//! Core file operations ported from InstallerCore.ps1 / BetaInstallerCore.ps1.
+//!
+//! The embedded payloads are the repository copies of the unlocker
+//! `xinput1_4.dll` and the controller-beta proxy `xinput1_4.dll`.
+
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::path::{Path, PathBuf};
+use uuid::Uuid;
+
+pub const EXPECTED_XINPUT_HASH: &str =
+    "9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF";
+pub const EXPECTED_PROXY_HASH: &str =
+    "5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4";
+
+pub const ORIGINAL_DLL: &[u8] = include_bytes!("../../xinput1_4.dll");
+pub const PROXY_DLL: &[u8] = include_bytes!("../../Experimental XInput Proxy/xinput1_4.dll");
+
+const COMPANION_NAME: &str = "unlocker_original.dll";
+const SLOT_FILE_NAME: &str = "gimzzy_controller_slot.txt";
+const DLL_NAME: &str = "xinput1_4.dll";
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest.iter() {
+        out.push_str(&format!("{byte:02X}"));
+    }
+    out
+}
+
+fn file_sha256_hex(path: &Path) -> Result<String, String> {
+    let bytes = fs::read(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    Ok(sha256_hex(&bytes))
+}
+
+fn new_id() -> String {
+    Uuid::new_v4().simple().to_string()
+}
+
+/// Executables that mark a supported game/install folder.
+const LARP_EXE_MARKERS: &[&str] = &["larp.exe"];
+const MINIXS_EXE_MARKERS: &[&str] = &["MiniXS.exe", "MiniVI.exe"];
+
+fn has_any_file(dir: &Path, names: &[&str]) -> bool {
+    names.iter().any(|name| dir.join(name).is_file())
+}
+
+/// Validate a user-selected folder and return the install folder.
+///
+/// Accepted layouts (case-insensitive):
+/// * any folder named `bin` containing `larp.exe` (Gimzzy-Larp, CNF Larp,
+///   Gimzzy 2.0.0-4.0.0 with varying top-folder names, LarpCity, larp-amd);
+/// * a `Gimzzy-Larp\bin` folder even before `larp.exe` is present (legacy);
+/// * any folder containing `MiniXS.exe` or `MiniVI.exe` (MiniXS has no
+///   `bin` folder; the DLL belongs beside the executable).
+pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
+    if !path.is_dir() {
+        return Err("Choose an existing game bin folder.".to_string());
+    }
+    let full = std::path::absolute(path)
+        .map_err(|e| format!("Cannot resolve folder {}: {e}", path.display()))?;
+
+    let dir_name = full
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let parent_is_gimzzy = full
+        .parent()
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().eq_ignore_ascii_case("Gimzzy-Larp"))
+        .unwrap_or(false);
+    let has_larp_exe = has_any_file(&full, LARP_EXE_MARKERS);
+    let has_minixs_exe = has_any_file(&full, MINIXS_EXE_MARKERS);
+
+    let bin_ok = dir_name == "bin" && (has_larp_exe || parent_is_gimzzy);
+    if !bin_ok && !has_minixs_exe {
+        return Err(
+            "Select your game bin folder containing larp.exe, or the folder containing MiniXS.exe."
+                .to_string(),
+        );
+    }
+    Ok(full)
+}
+
+/// Replace `target` with `bytes`, backing up any previous file.
+/// Uses a staged file in the same folder, mirroring the PowerShell version.
+fn install_bytes(bin: &Path, file_name: &str, bytes: &[u8]) -> Result<String, String> {
+    let target = bin.join(file_name);
+    if target.is_file() && file_sha256_hex(&target)? == sha256_hex(bytes) {
+        if file_name == DLL_NAME {
+            return Ok("The selected DLL is already installed. No files were changed.".to_string());
+        }
+        return Ok(format!(
+            "The selected {file_name} is already installed. No files were changed."
+        ));
+    }
+    let id = new_id();
+    let staged = bin.join(format!("{file_name}.install-{id}.tmp"));
+    let backup = bin.join(format!("{file_name}.backup-{id}"));
+    let result = (|| -> Result<String, String> {
+        fs::write(&staged, bytes)
+            .map_err(|e| format!("Cannot write {}: {e}", staged.display()))?;
+        if target.exists() {
+            fs::rename(&target, &backup)
+                .map_err(|e| format!("Cannot back up {}: {e}", target.display()))?;
+            fs::rename(&staged, &target)
+                .map_err(|e| format!("Cannot install {}: {e}", target.display()))?;
+            Ok(format!(
+                "DLL installed. The previous DLL was saved as:\n{}",
+                backup.display()
+            ))
+        } else {
+            fs::rename(&staged, &target)
+                .map_err(|e| format!("Cannot install {}: {e}", target.display()))?;
+            Ok("DLL installed. There was no previous DLL to back up.".to_string())
+        }
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&staged);
+    }
+    result
+}
+
+fn set_xinput_file(bin: &Path, source_bytes: &[u8]) -> Result<String, String> {
+    let bin_path = get_game_bin(bin)?;
+    install_bytes(&bin_path, DLL_NAME, source_bytes)
+}
+
+/// Install the bundled (original) unlocker DLL.
+pub fn install_xinput(bin: &Path) -> Result<String, String> {
+    if sha256_hex(ORIGINAL_DLL) != EXPECTED_XINPUT_HASH {
+        return Err(
+            "The bundled DLL does not match the supplied file. No files were changed."
+                .to_string(),
+        );
+    }
+    set_xinput_file(bin, ORIGINAL_DLL)
+}
+
+/// Move the exact bundled unlocker DLL out of the bin folder into a backup.
+pub fn disable_xinput(bin: &Path) -> Result<String, String> {
+    let bin_path = get_game_bin(bin)?;
+    let target = bin_path.join(DLL_NAME);
+    if !target.is_file() {
+        return Err(
+            "No xinput1_4.dll is present in the selected bin folder. No files were changed."
+                .to_string(),
+        );
+    }
+    if file_sha256_hex(&target)? != EXPECTED_XINPUT_HASH {
+        return Err(
+            "The installed DLL does not match the bundled unlocker. No files were changed."
+                .to_string(),
+        );
+    }
+    let backup = bin_path.join(format!("{DLL_NAME}.backup-{}", new_id()));
+    fs::rename(&target, &backup)
+        .map_err(|e| format!("Cannot save {} as backup: {e}", target.display()))?;
+    Ok(format!(
+        "Unlocker disabled. The DLL was saved as:\n{}\n\nUse Restore a backup to put it back.",
+        backup.display()
+    ))
+}
+
+fn is_backup_file_name(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix("xinput1_4.dll.backup-") else {
+        return false;
+    };
+    rest.len() == 32
+        && rest
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+/// Restore a backup previously created by this installer in the same bin.
+pub fn restore_xinput(bin: &Path, backup: &Path) -> Result<String, String> {
+    let bin_path = get_game_bin(bin)?;
+    let backup_abs = std::path::absolute(backup)
+        .map_err(|e| format!("Cannot resolve backup {}: {e}", backup.display()))?;
+    let same_dir = backup_abs
+        .parent()
+        .map(|p| p.to_string_lossy().to_lowercase() == bin_path.to_string_lossy().to_lowercase())
+        .unwrap_or(false);
+    let name_ok = backup_abs
+        .file_name()
+        .map(|n| is_backup_file_name(&n.to_string_lossy()))
+        .unwrap_or(false);
+    if !same_dir || !name_ok || !backup_abs.is_file() {
+        return Err(
+            "Select an existing installer-created backup from the chosen bin folder."
+                .to_string(),
+        );
+    }
+    let bytes = fs::read(&backup_abs)
+        .map_err(|e| format!("Cannot read backup {}: {e}", backup_abs.display()))?;
+    install_bytes(&bin_path, DLL_NAME, &bytes)
+}
+
+/// Read the configured controller slot, if one is stored in the bin folder.
+#[allow(dead_code)] // exercised by unit tests; used by future GUI flows
+pub fn get_controller_slot(bin: &Path) -> Option<u32> {
+    let bin_path = get_game_bin(bin).ok()?;
+    let text = fs::read_to_string(bin_path.join(SLOT_FILE_NAME)).ok()?;
+    if (1..=3).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit()) {
+        if let Ok(value) = text.parse::<u32>() {
+            if value <= 255 {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+pub fn set_controller_slot(bin: &Path, slot: u32) -> Result<String, String> {
+    if slot > 255 {
+        return Err("The joystick number must be from 0 to 255. No files were changed.".to_string());
+    }
+    let bin_path = get_game_bin(bin)?;
+    let path = bin_path.join(SLOT_FILE_NAME);
+    let value = slot.to_string();
+    if let Ok(existing) = fs::read_to_string(&path) {
+        if existing == value {
+            return Ok("Controller slot is already configured.".to_string());
+        }
+    }
+    let id = new_id();
+    let staged = bin_path.join(format!("{SLOT_FILE_NAME}.install-{id}.tmp"));
+    let backup = bin_path.join(format!("{SLOT_FILE_NAME}.backup-{id}"));
+    let result = (|| -> Result<String, String> {
+        fs::write(&staged, value.as_bytes())
+            .map_err(|e| format!("Cannot write {}: {e}", staged.display()))?;
+        if path.exists() {
+            fs::rename(&path, &backup)
+                .map_err(|e| format!("Cannot back up {}: {e}", path.display()))?;
+            fs::rename(&staged, &path)
+                .map_err(|e| format!("Cannot save {}: {e}", path.display()))?;
+            Ok(format!(
+                "Previous controller slot file saved as:\n{}",
+                backup.display()
+            ))
+        } else {
+            fs::rename(&staged, &path)
+                .map_err(|e| format!("Cannot save {}: {e}", path.display()))?;
+            Ok("Controller slot saved.".to_string())
+        }
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&staged);
+    }
+    result
+}
+
+fn assert_embedded(bytes: &[u8], expected: &str, description: &str) -> Result<(), String> {
+    if sha256_hex(bytes) != expected {
+        return Err(format!(
+            "{description} does not match the beta package. No files were changed."
+        ));
+    }
+    Ok(())
+}
+
+/// Full "Install + controller" operation: companion DLL, slot file, proxy DLL.
+pub fn install_controller_beta(bin: &Path, slot: u32) -> Result<String, String> {
+    let bin_path = get_game_bin(bin)?;
+    if slot > 255 {
+        return Err("The joystick number must be from 0 to 255. No files were changed.".to_string());
+    }
+    assert_embedded(ORIGINAL_DLL, EXPECTED_XINPUT_HASH, "The supplied unlocker")?;
+    assert_embedded(PROXY_DLL, EXPECTED_PROXY_HASH, "The beta proxy")?;
+
+    let companion = bin_path.join(COMPANION_NAME);
+    if companion.is_file() {
+        if file_sha256_hex(&companion)? != EXPECTED_XINPUT_HASH {
+            return Err(
+                "The existing unlocker_original.dll does not match the beta package. No files were changed."
+                    .to_string(),
+            );
+        }
+    } else {
+        let staged = bin_path.join(format!("{COMPANION_NAME}.install-{}.tmp", new_id()));
+        let mut companion_result: Result<(), String> = fs::write(&staged, ORIGINAL_DLL)
+            .map_err(|e| format!("Cannot install companion unlocker: {e}"));
+        if companion_result.is_ok() {
+            match file_sha256_hex(&staged) {
+                Ok(hash) if hash == EXPECTED_XINPUT_HASH => {
+                    companion_result = fs::rename(&staged, &companion)
+                        .map_err(|e| format!("Cannot install companion unlocker: {e}"));
+                }
+                _ => {
+                    companion_result = Err(
+                        "The staged unlocker does not match the beta package. No files were changed."
+                            .to_string(),
+                    );
+                }
+            }
+        }
+        if let Err(e) = companion_result {
+            let _ = fs::remove_file(&staged);
+            return Err(e);
+        }
+    }
+
+    let config_result = set_controller_slot(&bin_path, slot)?;
+    match set_xinput_file(&bin_path, PROXY_DLL) {
+        Ok(result) => Ok(format!(
+            "Controller beta installed.\n{result}\n{config_result}\n\nStart the game normally with your existing launcher."
+        )),
+        Err(e) => Err(format!(
+            "Beta installation failed: {e}\nThe companion or controller slot file may have been created or updated. Existing files are preserved as backups.\n{config_result}"
+        )),
+    }
+}
+
+/// Search common locations for an existing game folder (auto-detection),
+/// mirroring Find-GameBinAuto from Installer.ps1.
+pub fn find_game_bin_auto() -> Option<PathBuf> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            roots.push(dir.to_path_buf());
+        }
+    }
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        let profile = PathBuf::from(profile);
+        roots.push(profile.join("Documents"));
+        roots.push(profile.join("Desktop"));
+        roots.push(profile.join("Downloads"));
+    }
+    roots.push(PathBuf::from(r"C:\Program Files"));
+    roots.push(PathBuf::from(r"C:\Program Files (x86)"));
+
+    let patterns = [
+        "gimzzy", "cnf", "larp", "ultimate", "vintage", "minixs", "minivi",
+    ];
+    let bin_markers = [
+        "xinput1_4.dll",
+        "larp.exe",
+        "play.cmd",
+        "Gimzzy.exe",
+        "CNF.exe",
+    ];
+
+    let mut checked: Vec<String> = Vec::new();
+    for root in roots {
+        if !root.is_dir() {
+            continue;
+        }
+        let key = root.to_string_lossy().to_lowercase();
+        if checked.contains(&key) {
+            continue;
+        }
+        checked.push(key);
+        let Ok(entries) = fs::read_dir(&root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let dir = entry.path();
+            if !dir.is_dir() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_lowercase();
+            let name_matches = patterns.iter().any(|p| name.contains(p));
+            let bin = dir.join("bin");
+            // Besides name patterns (which miss user-renamed folders, e.g.
+            // larp-amd), any folder whose bin contains larp.exe qualifies;
+            // get_game_bin still performs the authoritative validation.
+            let bin_has_larp = bin.join("larp.exe").is_file();
+            if !name_matches && !bin_has_larp {
+                continue;
+            }
+            // Loose-executable layouts (MiniXS): the folder itself is the target.
+            if has_any_file(&dir, MINIXS_EXE_MARKERS) {
+                if let Ok(found) = get_game_bin(&dir) {
+                    return Some(found);
+                }
+            }
+            if !bin.is_dir() {
+                continue;
+            }
+            if bin_markers.iter().all(|m| !bin.join(m).is_file()) {
+                continue;
+            }
+            if let Ok(found) = get_game_bin(&bin) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_root(tag: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "larp-installer-test-{tag}-{}",
+            Uuid::new_v4().simple()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn layout(root: &Path, parent: &str, bin: &str, markers: &[&str]) -> PathBuf {
+        let dir = root.join(parent).join(bin);
+        fs::create_dir_all(&dir).unwrap();
+        for marker in markers {
+            fs::write(dir.join(marker), b"test marker").unwrap();
+        }
+        dir
+    }
+
+    fn backup_files(bin: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        for entry in fs::read_dir(bin).unwrap().flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with("xinput1_4.dll.backup-") {
+                out.push(entry.path());
+            }
+        }
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn install_backup_restore_cycle() {
+        let root = temp_root("cycle");
+        for (parent, markers) in [
+            ("Gimzzy-Larp", &[] as &[&str]),
+            ("CNF Larp", &["larp.exe"] as &[&str]),
+        ] {
+            let bin = layout(&root, parent, "bin", markers);
+            let target = bin.join("xinput1_4.dll");
+            fs::write(&target, b"original").unwrap();
+
+            install_xinput(&bin).unwrap();
+            let backups = backup_files(&bin);
+            assert_eq!(backups.len(), 1, "expected one backup in {parent}");
+            assert_eq!(fs::read(&backups[0]).unwrap(), b"original");
+            assert_eq!(fs::read(&target).unwrap(), ORIGINAL_DLL);
+
+            // Second identical install must not create another backup.
+            let msg = install_xinput(&bin).unwrap();
+            assert!(msg.contains("already installed"), "{msg}");
+            assert_eq!(backup_files(&bin).len(), 1);
+
+            restore_xinput(&bin, &backups[0]).unwrap();
+            assert_eq!(fs::read(&target).unwrap(), b"original");
+            assert_eq!(backup_files(&bin).len(), 2);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn gimzzy_variant_top_folders_accepted() {
+        let root = temp_root("gimzzy-var");
+        for parent in ["d", "GimzzyLarpV4", "Gimzzy-Larp1"] {
+            let bin = layout(&root, parent, "bin", &["larp.exe"]);
+            let found = get_game_bin(&bin).unwrap();
+            assert!(found.ends_with("bin"), "{parent}");
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn minixs_loose_exe_folders_accepted() {
+        let root = temp_root("minixs");
+        let dir = root.join("MiniXS");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("MiniXS.exe"), b"fake exe").unwrap();
+        assert!(get_game_bin(&dir).is_ok());
+
+        let legacy = root.join("MiniVI");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(legacy.join("MiniVI.exe"), b"fake exe").unwrap();
+        assert!(get_game_bin(&legacy).is_ok());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn invalid_folders_rejected() {
+        let root = temp_root("reject");
+        let bad_bin = layout(&root, "Other", "bin", &[]);
+        let not_bin = layout(&root, "Other2", "not-bin", &["larp.exe"]);
+        let cnf = layout(&root, "CNF Larp", "bin", &["larp.exe"]);
+        assert!(get_game_bin(&bad_bin).is_err());
+        assert!(get_game_bin(&not_bin).is_err());
+        assert!(get_game_bin(&root.join("missing").join("bin")).is_err());
+        assert!(get_game_bin(cnf.parent().unwrap()).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn disable_cycle() {
+        let root = temp_root("disable");
+        let bin = layout(&root, "Fresh", "bin", &["larp.exe"]);
+        let target = bin.join("xinput1_4.dll");
+
+        // Nothing installed yet.
+        let err = disable_xinput(&bin).unwrap_err();
+        assert!(err.starts_with("No xinput1_4.dll is present"), "{err}");
+
+        // Foreign DLL must be refused and left untouched.
+        fs::write(&target, b"different DLL").unwrap();
+        let err = disable_xinput(&bin).unwrap_err();
+        assert!(err.starts_with("The installed DLL does not match"), "{err}");
+        assert_eq!(fs::read(&target).unwrap(), b"different DLL");
+        assert_eq!(backup_files(&bin).len(), 0);
+
+        fs::remove_file(&target).unwrap();
+        install_xinput(&bin).unwrap();
+        disable_xinput(&bin).unwrap();
+        assert!(!target.exists());
+        let saved = backup_files(&bin);
+        assert_eq!(saved.len(), 1);
+        assert_eq!(fs::read(&saved[0]).unwrap(), ORIGINAL_DLL);
+
+        restore_xinput(&bin, &saved[0]).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), ORIGINAL_DLL);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn restore_rejects_foreign_backup() {
+        let root = temp_root("restore-bad");
+        let bin = layout(&root, "Gimzzy-Larp", "bin", &[]);
+        let other = layout(&root, "Elsewhere", "bin", &["larp.exe"]);
+        // Valid-looking name, wrong folder.
+        let foreign = other.join(format!("xinput1_4.dll.backup-{}", new_id()));
+        fs::write(&foreign, b"x").unwrap();
+        assert!(restore_xinput(&bin, &foreign).is_err());
+        // Right folder, wrong name shape.
+        let wrong_name = bin.join("xinput1_4.dll.backup-short");
+        fs::write(&wrong_name, b"x").unwrap();
+        assert!(restore_xinput(&bin, &wrong_name).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn controller_slot_roundtrip() {
+        let root = temp_root("slot");
+        let bin = layout(&root, "Gimzzy-Larp", "bin", &[]);
+        assert_eq!(get_controller_slot(&bin), None);
+        let msg = set_controller_slot(&bin, 0).unwrap();
+        assert_eq!(msg, "Controller slot saved.");
+        assert_eq!(get_controller_slot(&bin), Some(0));
+        assert_eq!(fs::read(bin.join(SLOT_FILE_NAME)).unwrap(), b"0");
+        let msg = set_controller_slot(&bin, 0).unwrap();
+        assert_eq!(msg, "Controller slot is already configured.");
+        set_controller_slot(&bin, 3).unwrap();
+        assert_eq!(get_controller_slot(&bin), Some(3));
+        // Invalid stored content reads as None.
+        fs::write(bin.join(SLOT_FILE_NAME), b"999").unwrap();
+        assert_eq!(get_controller_slot(&bin), None);
+        fs::write(bin.join(SLOT_FILE_NAME), b"abc").unwrap();
+        assert_eq!(get_controller_slot(&bin), None);
+        assert!(set_controller_slot(&bin, 256).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn install_controller_beta_end_to_end() {
+        let root = temp_root("beta");
+        let bin = layout(&root, "LarpCity", "bin", &["larp.exe"]);
+        install_controller_beta(&bin, 0).unwrap();
+        assert_eq!(
+            fs::read(bin.join(COMPANION_NAME)).unwrap(),
+            ORIGINAL_DLL
+        );
+        assert_eq!(fs::read(bin.join(DLL_NAME)).unwrap(), PROXY_DLL);
+        assert_eq!(fs::read(bin.join(SLOT_FILE_NAME)).unwrap(), b"0");
+
+        // Second run: companion already present, slot already configured.
+        let msg = install_controller_beta(&bin, 0).unwrap();
+        assert!(msg.contains("already installed"), "{msg}");
+        assert!(msg.contains("already configured"), "{msg}");
+        let _ = fs::remove_dir_all(&root);
+    }
+}

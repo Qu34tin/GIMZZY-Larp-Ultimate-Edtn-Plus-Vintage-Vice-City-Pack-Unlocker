@@ -1,0 +1,16 @@
+[package]
+name = "larp-unlocker-installer"
+version = "1.6.0"
+edition = "2021"
+description = "Ultimate + Vintage unlocker installer for Gimzzy-Larp, CNF Larp, LarpCity and related builds"
+license = "MIT"
+
+[dependencies]
+eframe = "0.29"
+egui = "0.29"
+rfd = "0.15"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+opt-level = 3
