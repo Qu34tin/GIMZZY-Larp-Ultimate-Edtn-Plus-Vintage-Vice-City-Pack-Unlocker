@@ -46,11 +46,13 @@ function Add-GradientPanel {
     $p = [System.Windows.Forms.Panel]::new()
     $p.SetBounds($X, $Y, $W, $H)
     $p.BackColor = $cBg
+    $p.Tag = @{ C1 = $C1; C2 = $C2 }
     $p.Add_Paint({
-        $g = $_.Graphics
-        $r = $_.ClientRectangle
+        $sender = $args[0]
+        $g = $args[1].Graphics
+        $r = $sender.ClientRectangle
         $rect = [System.Drawing.RectangleF]::new($r.X, $r.Y, $r.Width, $r.Height)
-        $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $C1, $C2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+        $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $sender.Tag.C1, $sender.Tag.C2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
         $brush.WrapMode = [System.Drawing.Drawing2D.WrapMode]::TileFlipXY
         $g.FillRectangle($brush, $rect)
         $brush.Dispose()
@@ -61,7 +63,7 @@ function Add-GradientPanel {
 
 function Add-RoundedButton {
     param([System.Windows.Forms.Control]$Parent, [string]$Text, [int]$X, [int]$Y, [int]$W, [int]$H,
-          [bool]$Primary = $true, [System.Drawing.Font]$Font, [System.Drawing.Color]$TextColor)
+          [bool]$Primary = $true, [System.Drawing.Font]$Font, [System.Drawing.Color]$TextColor = [System.Drawing.Color]::White)
     $b = [System.Windows.Forms.Panel]::new()
     $b.SetBounds($X, $Y, $W, $H)
     $b.BackColor = $cBg
@@ -74,11 +76,14 @@ function Add-RoundedButton {
     $lbl.Dock = [System.Windows.Forms.DockStyle]::Fill
     $lbl.BackColor = [System.Drawing.Color]::Transparent
     $b.Controls.Add($lbl)
-    $isHover = $false
+    $state = @{ Hover = $false; Primary = [bool]$Primary }
+    $lbl.Tag = $state
     $b.Add_Paint({
-        $g = $_.Graphics
+        $sender = $args[0]
+        $state = $sender.Controls[0].Tag
+        $g = $args[1].Graphics
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-        $rect = [System.Drawing.RectangleF]::new(0, 0, $_.Width, $_.Height)
+        $rect = [System.Drawing.RectangleF]::new(0, 0, $sender.Width, $sender.Height)
         $radius = 10.0f
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
         $path.AddArc($rect.X, $rect.Y, $radius, $radius, 180, 90)
@@ -86,23 +91,44 @@ function Add-RoundedButton {
         $path.AddArc($rect.Right - $radius, $rect.Bottom - $radius, $radius, $radius, 0, 90)
         $path.AddArc($rect.X, $rect.Bottom - $radius, $radius, $radius, 90, 90)
         $path.CloseFigure()
-        $c1 = if ($Primary) { if ($isHover) { $cPurple3 } else { $cPurple1 } } else { $cCard }
-        $c2 = if ($Primary) { $cPurple2 } else { $cCard }
+        $c1 = if ($state.Primary) { if ($state.Hover) { $cPurple3 } else { $cPurple1 } } else { $cCard }
+        $c2 = if ($state.Primary) { $cPurple2 } else { $cCard }
         $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $c1, $c2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
         $g.FillPath($brush, $path)
         $brush.Dispose()
-        if (-not $Primary) {
+        if (-not $state.Primary) {
             $pen = New-Object System.Drawing.Pen($cBorder, 1)
             $g.DrawPath($pen, $path)
             $pen.Dispose()
         }
     })
-    $b.Add_MouseEnter({ $isHover = $true; $_.Invalidate() })
-    $b.Add_MouseLeave({ $isHover = $false; $_.Invalidate() })
-    $b.Add_Click({ if ($_.Tag) { & $_.Tag } })
-    $lbl.Add_MouseEnter({ $isHover = $true; $b.Invalidate() })
-    $lbl.Add_MouseLeave({ $isHover = $false; $b.Invalidate() })
-    $lbl.Add_Click({ if ($b.Tag) { & $b.Tag } })
+    $b.Add_MouseEnter({
+        $s = $args[0]
+        $s.Controls[0].Tag.Hover = $true
+        $s.Invalidate()
+    })
+    $b.Add_MouseLeave({
+        $s = $args[0]
+        $s.Controls[0].Tag.Hover = $false
+        $s.Invalidate()
+    })
+    $b.Add_Click({
+        $sender = $args[0]
+        if ($sender.Tag -is [scriptblock]) { & $sender.Tag $sender }
+    })
+    $lbl.Add_MouseEnter({
+        $args[0].Tag.Hover = $true
+        $args[0].Parent.Invalidate()
+    })
+    $lbl.Add_MouseLeave({
+        $args[0].Tag.Hover = $false
+        $args[0].Parent.Invalidate()
+    })
+    $lbl.Add_Click({
+        $sender = $args[0]
+        $panel = $sender.Parent
+        if ($panel -and $panel.Tag -is [scriptblock]) { & $panel.Tag $panel }
+    })
     $Parent.Controls.Add($b)
     $b
 }
@@ -144,23 +170,28 @@ for ($i = 0; $i -lt $steps.Count; $i++) {
     $circle.Tag = $i
     $circle.Cursor = [System.Windows.Forms.Cursors]::Hand
     $circle.Add_Paint({
-        $g = $_.Graphics
+        $sender = $args[0]
+        $g = $args[1].Graphics
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-        $active = [int]$_.Tag -le $script:Step
+        $idx = [int]$sender.Tag
+        $active = $idx -le $script:Step
         $rc = [System.Drawing.RectangleF]::new(0, 0, 26, 26)
         if ($active) {
             $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rc, $cPurple1, $cPurple2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
             $g.FillEllipse($brush, $rc)
             $brush.Dispose()
-            $g.DrawString(([string]$s.N), $fBold, [System.Drawing.Brushes]::White, 10.5, 5.5)
+            $g.DrawString(([string]($idx + 1)), $fBold, [System.Drawing.Brushes]::White, 10.5, 5.5)
         } else {
             $pen = New-Object System.Drawing.Pen($cBorder, 2)
             $g.DrawEllipse($pen, $rc)
             $pen.Dispose()
-            $g.DrawString(([string]$s.N), $fSmall, [System.Drawing.Brushes]::FromArgb(100,116,139), 10.5, 5.5)
+            $g.DrawString(([string]($idx + 1)), $fSmall, [System.Drawing.Brushes]::FromArgb(100,116,139), 10.5, 5.5)
         }
     })
-    $circle.Add_Click({ if ([int]$_.Tag -le $script:Step) { $script:Step = [int]$_.Tag; Redraw } })
+    $circle.Add_Click({
+        $idx = [int]$args[0].Tag
+        if ($idx -le $script:Step) { $script:Step = $idx; Redraw }
+    })
     $side.Controls.Add($circle)
     Add-Lbl $side $s.T 68 $sy 210 20 $fBold $cInk
     Add-Lbl $side $s.D 68 ($sy + 20) 220 16 $fSub $cMuted
@@ -272,13 +303,19 @@ function Select-ControllerSlot {
     $slotForm.Controls.Add($num)
     $btnCheck = Add-RoundedButton $slotForm 'Check controller' 184 70 140 34 $false $fButton $cInk
     $btnCheck.Tag = {
+        $slotForm = $args[0].FindForm()
         $check = Join-Path $PSScriptRoot 'Controller Diagnostic\Check controller.cmd'
         if (-not [System.IO.File]::Exists($check)) { [System.Windows.Forms.MessageBox]::Show($slotForm, 'Controller diagnostic missing from this package.', 'Missing', 'OK', 'Error') | Out-Null; return }
         Start-Process -FilePath $check -ErrorAction SilentlyContinue | Out-Null
     }
     $btnOk = Add-RoundedButton $slotForm 'Continue' 344 70 140 34 $true $fButton
-    $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $slotForm.AcceptButton = $btnOk
+    $btnOk.Tag = {
+        $f = $args[0].FindForm()
+        $num = $f.Controls | Where-Object { $_ -is [System.Windows.Forms.NumericUpDown] } | Select-Object -First 1
+        $script:Slot = [int]$num.Value
+        $f.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $f.Close()
+    }
     $res = $slotForm.ShowDialog($form)
     if ($res -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
     $script:Slot = [int]$num.Value
@@ -321,7 +358,7 @@ function Redraw {
             $mainBtn.Enabled = [bool]$script:Bin
             $btnBrowse = Add-RoundedButton $content 'Browse…' 528 208 110 36 $true $fButton
             $btnBrowse.Tag = {
-                $b = Select-GameBin
+                try { $b = Select-GameBin } catch { [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Invalid folder', 'OK', 'Error') | Out-Null; return }
                 if ($b) { $script:Bin = $b; $script:BinBox.Text = $b; $mainBtn.Enabled = $true; $statusLbl.Text = 'Ready to install' }
             }
             $mainBtn.Location = New-Object System.Drawing.Point(46, 264)
@@ -348,6 +385,7 @@ function Redraw {
             }
             $btnNext = Add-RoundedButton $content 'Continue' 356 204 130 34 $true $fButton
             $btnNext.Tag = {
+                $num = $content.Controls | Where-Object { $_ -is [System.Windows.Forms.NumericUpDown] } | Select-Object -First 1
                 $script:Slot = [int]$num.Value
                 $script:Step = 2
                 Redraw
@@ -379,7 +417,7 @@ function Redraw {
                     [System.Windows.Forms.MessageBox]::Show($form, $result, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
                     $script:Step = 0
                     $script:Bin = $null
-                    $script:BinBox.Text = 'No folder selected'
+                    if ($script:BinBox) { $script:BinBox.Text = 'No folder selected' }
                     $mainBtn.Enabled = $false
                     $statusLbl.Text = 'Ready to install'
                     Redraw
@@ -390,7 +428,7 @@ function Redraw {
 
     # recovery card button handlers
     $btnRestoreBackup.Tag = {
-        $bin = Select-GameBin
+        try { $bin = Select-GameBin } catch { [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Invalid folder', 'OK', 'Error') | Out-Null; return }
         if (-not $bin) { return }
         $dlg = New-Object System.Windows.Forms.OpenFileDialog
         $dlg.Title = 'Select an XInput backup to restore'
@@ -403,7 +441,7 @@ function Redraw {
         [System.Windows.Forms.MessageBox]::Show($form, $res, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
     }
     $btnRestoreOrig.Tag = {
-        $bin = Select-GameBin
+        try { $bin = Select-GameBin } catch { [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Invalid folder', 'OK', 'Error') | Out-Null; return }
         if (-not $bin) { return }
         $ans = [System.Windows.Forms.MessageBox]::Show($form, "Restore the supplied unlocker in:`n$bin`n`nCurrent DLL will be backed up first; controller support disabled.", 'Confirm restore', 'OKCancel', 'Question')
         if ($ans -ne [System.Windows.Forms.DialogResult]::OK) { return }
@@ -411,7 +449,7 @@ function Redraw {
         [System.Windows.Forms.MessageBox]::Show($form, $res, 'Gimzzy Ultimate & Vintage Installer', 'OK', 'Information') | Out-Null
     }
     $btnDisable.Tag = {
-        $bin = Select-GameBin
+        try { $bin = Select-GameBin } catch { [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Invalid folder', 'OK', 'Error') | Out-Null; return }
         if (-not $bin) { return }
         $ans = [System.Windows.Forms.MessageBox]::Show($form, "Disable unlocker in:`n$bin`n`nDLL will be saved as a backup. Unlocks may stop working.", 'Confirm disable', 'OKCancel', 'Warning')
         if ($ans -ne [System.Windows.Forms.DialogResult]::OK) { return }
