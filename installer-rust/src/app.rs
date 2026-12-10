@@ -801,19 +801,74 @@ impl InstallerApp {
                         return;
                     }
                 }
-                self.step = 1;
+                if self.step < 2 {
+                    self.step += 1;
+                    return;
+                }
+                // Step 2: perform install
+                let Some(bin) = self.bin.clone() else {
+                    self.modal = Some(Modal::message(
+                        "Missing folder".to_string(),
+                        "Choose your game folder first.".to_string(),
+                        true,
+                    ));
+                    return;
+                };
+                let runner = self.runner;
+                let larp_state = self.larp_state;
+                self.step = 0;
+                self.bin = None;
+                self.bin_found_auto = false;
+                self.refresh_bin_text();
+                match core::install_controller_beta(&bin, self.slot) {
+                    Ok(result) => {
+                        let mut body = result;
+                        if runner == core::RunnerKind::LarpCity
+                            || larp_state == core::LarpExeState::Unpatched
+                        {
+                            if let Ok(report) = core::patch_larpcity_exe(&bin) {
+                                if report.already_patched {
+                                    body.push_str(&format!(
+                                        "\n\nlarp.exe is already patched: {}\nSHA-256: {}",
+                                        report.exe.display(),
+                                        report.sha256_after
+                                    ));
+                                } else {
+                                    body.push_str(&format!(
+                                        "\n\nlarp.exe patched: {}\nSHA-256 before: {}\nSHA-256 after: {}",
+                                        report.exe.display(),
+                                        report.sha256_before,
+                                        report.sha256_after
+                                    ));
+                                }
+                            }
+                        }
+                        self.modal = Some(Modal::message(
+                            "Installation complete".to_string(),
+                            body,
+                            false,
+                        ));
+                    }
+                    Err(e) => {
+                        self.modal = Some(Modal::message(
+                            "Installation failed".to_string(),
+                            e,
+                            true,
+                        ));
+                    }
+                }
             }
             ConfirmAction::RestoreBackup { bin: _bin, backup: _backup } => {
                 self.modal = Some(Modal::Message {
                     title: "Restore backup".to_string(),
-                    body: "Restoring backup".to_string(),
+                    body: "Undo or manage a previous installation at any time.".to_string(),
                     error: false,
                 });
             }
             ConfirmAction::RestoreOriginal { bin: _bin } => {
                 self.modal = Some(Modal::Message {
                     title: "Restore original".to_string(),
-                    body: "Restoring original".to_string(),
+                    body: "Undo or manage a previous installation at any time.".to_string(),
                     error: false,
                 });
             }
