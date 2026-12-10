@@ -1,7 +1,7 @@
 //! egui wizard ported from Installer.ps1 (WinForms).
 //!
-//! v1.10.0: completely redesigned flat dark UI — clean typography, strong
-//! accent colors, no glass effects, high contrast, excellent accessibility.
+//! v2.0.0: flat dark UI overhaul — vertical step sidebar, clean input fields,
+//! strong accent colors, no glass effects, high contrast.
 
 use crate::core;
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, Vec2, Widget};
@@ -187,124 +187,126 @@ impl InstallerApp {
 
     fn draw_sidebar(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("sidebar")
-            .exact_width(280.0)
+            .exact_width(300.0)
             .frame(
                 egui::Frame::default()
                     .fill(PANEL)
-                    .inner_margin(egui::Margin::symmetric(20.0, 24.0)),
+                    .inner_margin(egui::Margin::symmetric(24.0, 28.0)),
             )
             .show(ctx, |ui| {
                 ui.vertical(|ui| {
+                    ui.set_width(252.0);
                     // Brand
-                    ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.label(
-                                RichText::new("ULTIMATE + VINTAGE")
-                                    .size(10.0)
-                                    .strong()
-                                    .color(VIOLET),
-                            );
-                            ui.label(
-                                RichText::new("Unlocker")
-                                    .size(22.0)
-                                    .strong()
-                                    .color(INK),
-                            );
-                        });
-                    });
+                    ui.label(
+                        RichText::new("ULTIMATE + VINTAGE")
+                            .size(10.0)
+                            .strong()
+                            .color(VIOLET),
+                    );
+                    ui.label(
+                        RichText::new("Unlocker")
+                            .size(26.0)
+                            .strong()
+                            .color(INK),
+                    );
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new("Ultimate Edition + Vintage Vice City Pack with controller support.")
-                            .size(11.0)
+                            .size(11.5)
                             .color(MUTED),
                     );
-                    ui.add_space(16.0);
+                    ui.add_space(20.0);
                     ui.separator();
-                    ui.add_space(16.0);
+                    ui.add_space(20.0);
 
-                    // Step indicators
+                    // Steps — vertical with clickable rows
                     for (i, (title, desc)) in STEPS.iter().enumerate() {
                         let current = i == self.step;
                         let done = i < self.step;
-                        let step_index = i;
 
-                        ui.horizontal_top(|ui| {
-                            // Step circle
-                            let (rect, resp) =
-                                ui.allocate_exact_size(Vec2::new(32.0, 32.0), Sense::click());
-                            let painter = ui.painter();
-                            let center = rect.center();
-                            let circle_r = 14.0;
+                        // Whole row is a frame with optional highlight
+                        let fill = if current { CARD } else { Color32::TRANSPARENT };
+                        let stroke = if current {
+                            Stroke::new(1.0_f32, BORDER)
+                        } else {
+                            Stroke::NONE
+                        };
 
-                            if current {
-                                painter.circle_filled(center, circle_r, VIOLET);
-                            } else if done {
-                                painter.circle_filled(center, circle_r, GREEN);
-                            } else {
-                                painter.circle_stroke(center, circle_r, Stroke::new(2.0_f32, BORDER));
-                            }
+                        let resp = egui::Frame::default()
+                            .fill(fill)
+                            .stroke(stroke)
+                            .rounding(CARD_RADIUS)
+                            .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+                            .show(ui, |ui| {
+                                ui.horizontal_top(|ui| {
+                                    let (rect, _) =
+                                        ui.allocate_exact_size(Vec2::new(30.0, 30.0), Sense::hover());
+                                    let painter = ui.painter();
+                                    let center = rect.center();
+                                    if current {
+                                        painter.circle_filled(center, 13.0, VIOLET);
+                                    } else if done {
+                                        painter.circle_filled(center, 13.0, GREEN);
+                                    } else {
+                                        painter.circle_stroke(center, 13.0, Stroke::new(2.0_f32, BORDER));
+                                    }
+                                    painter.text(
+                                        center,
+                                        Align2::CENTER_CENTER,
+                                        (i + 1).to_string(),
+                                        FontId::proportional(13.0),
+                                        if current || done { Color32::WHITE } else { FAINT },
+                                    );
 
-                            painter.text(
-                                center,
-                                Align2::CENTER_CENTER,
-                                (step_index + 1).to_string(),
-                                FontId::proportional(14.0),
-                                if current || done { INK } else { FAINT },
-                            );
+                                    ui.add_space(10.0);
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            RichText::new(*title)
+                                                .size(13.0)
+                                                .strong()
+                                                .color(if current { VIOLET } else if done { GREEN } else { MUTED }),
+                                        );
+                                        ui.label(
+                                            RichText::new(*desc).size(10.5).color(FAINT),
+                                        );
+                                    });
+                                });
+                            })
+                            .response;
 
-                            if resp.clicked() && step_index <= self.step {
-                                self.step = step_index;
-                            }
-
-                            ui.add_space(12.0);
-                            ui.vertical(|ui| {
-                                ui.set_width(180.0);
-                                ui.label(
-                                    RichText::new(*title)
-                                        .size(13.0)
-                                        .strong()
-                                        .color(if current { VIOLET } else if done { GREEN } else { MUTED }),
-                                );
-                                ui.label(
-                                    RichText::new(*desc).size(10.5).color(FAINT),
-                                );
-                            });
-                        });
+                        if resp.clicked() && i <= self.step {
+                            self.step = i;
+                        }
                         if i + 1 < STEPS.len() {
-                            ui.add_space(14.0);
+                            ui.add_space(10.0);
                         }
                     }
 
-                    // Spacer
+                    // Spacer pushes footer to bottom
                     ui.add_space(ui.available_height().max(0.0));
 
-                    // Safe by design badge
+                    // Safe by design
                     egui::Frame::default()
                         .fill(CARD)
                         .stroke(Stroke::new(1.0_f32, BORDER))
                         .rounding(CARD_RADIUS)
-                        .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+                        .inner_margin(egui::Margin::symmetric(14.0, 12.0))
                         .show(ui, |ui| {
-                            ui.scope(|ui| {
-                                ui.set_width(200.0);
-                                ui.label(
-                                    RichText::new("Safe by design")
-                                        .size(11.0)
-                                        .strong()
-                                        .color(VIOLET),
-                                );
-                                ui.add_space(2.0);
-                                ui.label(
-                                    RichText::new(
-                                        "Every replaced file is backed up first. Your play.cmd is never touched.",
-                                    )
+                            ui.label(
+                                RichText::new("Safe by design")
+                                    .size(11.0)
+                                    .strong()
+                                    .color(VIOLET),
+                            );
+                            ui.add_space(4.0);
+                            ui.label(
+                                RichText::new("Every replaced file is backed up first. Your play.cmd is never touched.")
                                     .size(10.5)
                                     .color(MUTED),
-                                );
-                            });
+                            );
                         });
 
-                    ui.add_space(8.0);
+                    ui.add_space(10.0);
                     ui.label(
                         RichText::new(format!("Installer v{}", env!("CARGO_PKG_VERSION")))
                             .size(10.0)
@@ -522,7 +524,6 @@ impl InstallerApp {
         }
     }
 
-    #[allow(deprecated)]
     fn draw_step_game(&mut self, ui: &mut egui::Ui) {
         ui.label(
             RichText::new("Game folder")
@@ -538,41 +539,37 @@ impl InstallerApp {
         );
         ui.add_space(16.0);
 
-        // Path field
-        let path_rect = egui::Rect::from_min_size(
-            egui::pos2(0.0, ui.cursor().top()),
-            Vec2::new(ui.available_width(), 44.0),
-        );
-        let painter = ui.painter();
-        painter.rect_filled(path_rect, 6.0, PANEL);
-        painter.rect_stroke(path_rect, 6.0, Stroke::new(1.0_f32, BORDER));
+        // Path field — as a framed label
         let shown = self.bin_text.clone();
-        ui.allocate_ui_at_rect(path_rect.shrink(12.0), |ui| {
-            ui.label(RichText::new(&shown).size(12.0).monospace().color(INK));
-        });
+        egui::Frame::default()
+            .fill(PANEL)
+            .stroke(Stroke::new(1.0_f32, BORDER))
+            .rounding(6.0)
+            .inner_margin(egui::Margin::symmetric(14.0, 12.0))
+            .show(ui, |ui| {
+                ui.label(RichText::new(&shown).size(12.0).monospace().color(INK));
+            });
         ui.add_space(16.0);
 
-        ui.horizontal_wrapped(|ui| {
-            if self.secondary_button(ui, "Browse…", Vec2::new(120.0, 38.0)).clicked() {
-                match self.pick_bin() {
-                    Ok(Some(path)) => {
-                        self.bin = Some(path);
-                        self.bin_found_auto = false;
-                        self.refresh_bin_text();
-                    }
-                    Ok(None) => {}
-                    Err(e) => {
-                        self.modal = Some(Modal::message("Invalid folder".to_string(), e, true));
-                    }
+        // Browse row
+        if self.secondary_button(ui, "Browse…", Vec2::new(120.0, 40.0)).clicked() {
+            match self.pick_bin() {
+                Ok(Some(path)) => {
+                    self.bin = Some(path);
+                    self.bin_found_auto = false;
+                    self.refresh_bin_text();
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    self.modal = Some(Modal::message("Invalid folder".to_string(), e, true));
                 }
             }
-            if let Some((text, color)) = self.compat_line() {
-                ui.add_space(12.0);
-                ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(text).size(12.0).color(color));
-                });
-            }
-        });
+        }
+
+        if let Some((text, color)) = self.compat_line() {
+            ui.add_space(12.0);
+            ui.label(RichText::new(text).size(12.0).color(color));
+        }
     }
 
     fn draw_step_controller(&mut self, ui: &mut egui::Ui) {
