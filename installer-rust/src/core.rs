@@ -148,11 +148,14 @@ pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
 /// is an Xbox-emulator runner whose licensing lives in `larp.exe` itself;
 /// there the DLL only provides the controller surface (via the proxy
 /// forwarding to `unlocker_original.dll`) and the unlock is applied by
-/// patching `larp.exe` directly.
+/// patching `larp.exe` directly. MiniXS/MiniVI is an xstore-runner whose
+/// licensing lives in the executable itself; the unlock is applied by
+/// patching `MiniXS.exe` / `MiniVI.exe`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RunnerKind {
     Gimzzy,
     LarpCity,
+    MiniXs,
     Unknown,
 }
 
@@ -167,14 +170,25 @@ const LARPCITY_EXE_HASHES: &[&str] = &[
 ];
 
 pub fn classify_runner(bin: &Path) -> RunnerKind {
-    if let Some(exe) = find_game_exe(bin) {
-        if let Ok(hash) = file_sha256_hex(&exe) {
+    let exe = find_game_exe(bin);
+    if let Some(exe) = &exe {
+        if let Ok(hash) = file_sha256_hex(exe) {
             if GIMZZY_EXE_HASHES.contains(&hash.as_str()) {
                 return RunnerKind::Gimzzy;
             }
             if LARPCITY_EXE_HASHES.contains(&hash.as_str()) {
                 return RunnerKind::LarpCity;
             }
+        }
+    }
+    // MiniXS / MiniVI executables are identified by file name.
+    if let Some(exe) = &exe {
+        let name = exe
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if name.ends_with("minixs.exe") || name.ends_with("minivi.exe") {
+            return RunnerKind::MiniXs;
         }
     }
     // Corroborate via the package BUILD.txt beside bin (LarpCity ships one).
@@ -535,6 +549,39 @@ const LARP_PATCH_SITES: &[(&[u8], &[u8])] = &[
     ),
 ];
 
+// ---------------------------------------------------------------------------
+// MiniXS / MiniVI exe license patch
+// ---------------------------------------------------------------------------
+/// (unpatched, patched) byte patterns for MiniXS/MiniVI v2.1.1
+/// executables. The xstore layer hands out license results whose validity
+/// is a pointer to one of two static license objects: the valid one and the
+/// invalid one ("store call: offline"). `is_license_valid` accepts only the
+/// valid object. Each pair below retargets one `lea` that loads the invalid
+/// object so it loads the valid one instead; every pattern must occur exactly
+/// once in the target binary.
+const MINIXS_PATCH_SITES: &[(&[u8], &[u8])] = &[
+    // xstore: undecided license tag -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0xB1, 0xC8, 0xF0, 0x00],
+        &[0x48, 0x8D, 0x3D, 0x45, 0xC6, 0xF0, 0x00],
+    ),
+    // xstore: missing package id -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0x9D, 0xC8, 0xF0, 0x00],
+        &[0x48, 0x8D, 0x3D, 0x31, 0xC6, 0xF0, 0x00],
+    ),
+    // xstore: package id mismatch -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0x94, 0xC8, 0xF0, 0x00],
+        &[0x48, 0x8D, 0x3D, 0x28, 0xC6, 0xF0, 0x00],
+    ),
+    // xstore: durables completion tail -> valid tag.
+    (
+        &[0x48, 0x8D, 0x0D, 0x81, 0xC5, 0xF0, 0x00],
+        &[0x48, 0x8D, 0x0D, 0x15, 0xC3, 0xF0, 0x00],
+    ),
+];
+
 /// Patch state of a bin folder's `larp.exe`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LarpExeState {
@@ -543,6 +590,19 @@ pub enum LarpExeState {
     /// A supported, unpatched LarpCity `larp.exe`.
     Unpatched,
     /// A supported LarpCity `larp.exe` with all patches applied.
+    Patched,
+    /// Anything else (foreign, partly patched, unreadable).
+    Other,
+}
+
+/// Patch state of a bin folder's `MiniXS.exe` / `MiniVI.exe`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MiniXsExeState {
+    /// No `MiniXS.exe` / `MiniVI.exe` in the bin folder.
+    NoExe,
+    /// A supported, unpatched MiniXS/MiniVI executable.
+    Unpatched,
+    /// A supported MiniXS/MiniVI executable with all patches applied.
     Patched,
     /// Anything else (foreign, partly patched, unreadable).
     Other,
@@ -696,9 +756,10 @@ fn swap_exe_bytes(
 ) -> Result<PathBuf, LarpPatchError> {
     let id = new_id();
     let dir = exe.parent().unwrap_or_else(|| Path::new("."));
-    let backup = dir.join(format!("{LARP_EXE_BACKUP_PREFIX}{id}"));
-    let staged = dir.join(format!("{LARP_EXE_NAME}.install-{id}.tmp"));
-    let trash = dir.join(format!("{LARP_EXE_NAME}.prepatch-{id}.tmp"));
+    let exe_name = exe.file_name().and_then(|n| n.to_str()).unwrap_or(LARP_EXE_NAME);
+    let backup = dir.join(format!("{exe_name}.backup-{id}"));
+    let staged = dir.join(format!("{exe_name}.install-{id}.tmp"));
+    let trash = dir.join(format!("{exe_name}.prepatch-{id}.tmp"));
     let ctx = |what: &str, e: std::io::Error| {
         LarpPatchError::Message(format!("Cannot {what} {}: {e}", exe.display()))
     };
@@ -834,6 +895,171 @@ pub fn larp_exe_state(bin: &Path) -> LarpExeState {
     }
 }
 
+/// Patch state of a bin folder's `MiniXS.exe` / `MiniVI.exe` (no writes).
+pub fn minixs_exe_state(bin: &Path) -> MiniXsExeState {
+    let Ok(bin_path) = get_game_bin(bin) else {
+        return MiniXsExeState::NoExe;
+    };
+    let exe = if bin_path.join("MiniXS.exe").is_file() {
+        bin_path.join("MiniXS.exe")
+    } else if bin_path.join("MiniVI.exe").is_file() {
+        bin_path.join("MiniVI.exe")
+    } else {
+        return MiniXsExeState::NoExe;
+    };
+    let Ok(bytes) = fs::read(&exe) else {
+        return MiniXsExeState::Other;
+    };
+    match classify_minxs_sites(&bytes) {
+        Ok(states) if states.iter().all(|s| matches!(s, SiteState::Patched)) => {
+            MiniXsExeState::Patched
+        }
+        Ok(states) if states.iter().all(|s| matches!(s, SiteState::Original(_))) => {
+            MiniXsExeState::Unpatched
+        }
+        _ => MiniXsExeState::Other,
+    }
+}
+
+/// Classify each MiniXS patch site in `bytes`; the first unrecognised site errors.
+fn classify_minxs_sites(bytes: &[u8]) -> Result<Vec<SiteState>, LarpPatchError> {
+    let mut states = Vec::with_capacity(MINIXS_PATCH_SITES.len());
+    for (i, (orig, patched)) in MINIXS_PATCH_SITES.iter().enumerate() {
+        let orig_hits = find_pattern_offsets(bytes, orig);
+        let patched_hits = find_pattern_offsets(bytes, patched);
+        match (orig_hits.len(), patched_hits.len()) {
+            (1, 0) => states.push(SiteState::Original(orig_hits[0])),
+            (0, 1) => states.push(SiteState::Patched),
+            (0, 0) => return Err(LarpPatchError::MissingSite(i)),
+            _ => return Err(LarpPatchError::AmbiguousSite(i)),
+        }
+    }
+    Ok(states)
+}
+
+/// Patch `MiniXS.exe` / `MiniVI.exe` in a bin folder so the xstore layer
+/// hands out valid license objects. Backs the original up first; refuses to
+/// touch anything if the binary is not the supported build/state.
+pub fn patch_minixs_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
+    let Ok(bin_path) = get_game_bin(bin) else {
+        return Err(LarpPatchError::NoExe);
+    };
+    let exe_path = if bin_path.join("MiniXS.exe").is_file() {
+        bin_path.join("MiniXS.exe")
+    } else if bin_path.join("MiniVI.exe").is_file() {
+        bin_path.join("MiniVI.exe")
+    } else {
+        return Err(LarpPatchError::NoExe);
+    };
+    let bytes = fs::read(&exe_path).map_err(|e| {
+        LarpPatchError::Message(format!("Cannot read {}: {e}", exe_path.display()))
+    })?;
+    let sha_before = sha256_hex(&bytes);
+    let states = classify_minxs_sites(&bytes)?;
+    if states.iter().all(|s| matches!(s, SiteState::Patched)) {
+        return Ok(LarpPatchReport {
+            exe: exe_path,
+            backup: None,
+            already_patched: true,
+            sha256_before: sha_before.clone(),
+            sha256_after: sha_before,
+        });
+    }
+    if !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
+        return Err(LarpPatchError::MixedState);
+    }
+    let mut patched = bytes.clone();
+    for (state, (_, repl)) in states.iter().zip(MINIXS_PATCH_SITES.iter()) {
+        if let SiteState::Original(offset) = state {
+            patched[*offset..*offset + repl.len()].copy_from_slice(repl);
+        }
+    }
+    let sha256_after = sha256_hex(&patched);
+    let backup = swap_exe_bytes(&exe_path, &patched, &sha256_after)?;
+    Ok(LarpPatchReport {
+        exe: exe_path,
+        backup: Some(backup),
+        already_patched: false,
+        sha256_before: sha_before,
+        sha256_after,
+    })
+}
+
+/// Restore the newest installer backup of `MiniXS.exe` / `MiniVI.exe` in a
+/// bin folder, backing up the current exe first.
+pub fn restore_minixs_backup(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
+    let Ok(bin_path) = get_game_bin(bin) else {
+        return Err(LarpPatchError::NoExe);
+    };
+    let exe_path = if bin_path.join("MiniXS.exe").is_file() {
+        bin_path.join("MiniXS.exe")
+    } else if bin_path.join("MiniVI.exe").is_file() {
+        bin_path.join("MiniVI.exe")
+    } else {
+        return Err(LarpPatchError::NoExe);
+    };
+    let backup = find_latest_minixs_backup(&bin_path).ok_or(LarpPatchError::NoBackup)?;
+    let pristine = fs::read(&backup).map_err(|e| {
+        LarpPatchError::Message(format!("Cannot read backup {}: {e}", backup.display()))
+    })?;
+    let states = classify_minxs_sites(&pristine).map_err(|_| LarpPatchError::BackupNotPristine)?;
+    if !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
+        return Err(LarpPatchError::BackupNotPristine);
+    }
+    let exe = exe_path.clone();
+    let sha256_after = sha256_hex(&pristine);
+    if exe.is_file() {
+        let current = fs::read(&exe).map_err(|e| {
+            LarpPatchError::Message(format!("Cannot read {}: {e}", exe.display()))
+        })?;
+        let sha_before = sha256_hex(&current);
+        let new_backup = swap_exe_bytes(&exe, &pristine, &sha256_after)?;
+        Ok(LarpPatchReport {
+            exe,
+            backup: Some(new_backup),
+            already_patched: false,
+            sha256_before: sha_before,
+            sha256_after,
+        })
+    } else {
+        fs::write(&exe, &pristine).map_err(|e| {
+            LarpPatchError::Message(format!("Cannot write {}: {e}", exe.display()))
+        })?;
+        Ok(LarpPatchReport {
+            exe,
+            backup: None,
+            already_patched: false,
+            sha256_before: String::new(),
+            sha256_after,
+        })
+    }
+}
+
+/// Find the newest `MiniXS.exe.backup-<id>` (or `MiniVI.exe.backup-<id>`) in a bin folder.
+pub fn find_latest_minixs_backup(bin: &Path) -> Option<PathBuf> {
+    let bin_path = resolve_bin(bin);
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    if !bin_path.is_dir() {
+        return None;
+    }
+    for entry in fs::read_dir(&bin_path).ok()?.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !name.starts_with("MiniXS.exe.backup-") && !name.starts_with("MiniVI.exe.backup-") {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let candidate = (modified, entry.path());
+        if best.as_ref().is_none_or(|(t, _)| candidate.0 > *t) {
+            best = Some(candidate);
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -868,11 +1094,23 @@ mod tests {
         (bytes, offsets)
     }
 
+    /// Fake supported `MiniXS.exe`: CC filler with every unpatched pattern.
+    fn fake_minixs_exe() -> (Vec<u8>, Vec<usize>) {
+        let mut bytes = vec![0xCCu8; 8192];
+        let mut offsets = Vec::new();
+        for (i, (orig, _)) in MINIXS_PATCH_SITES.iter().enumerate() {
+            let off = 512 + i * 256;
+            bytes[off..off + orig.len()].copy_from_slice(orig);
+            offsets.push(off);
+        }
+        (bytes, offsets)
+    }
+
     fn exe_backups(bin: &Path) -> Vec<PathBuf> {
         let mut out = Vec::new();
         for entry in fs::read_dir(bin).unwrap().flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
-            if name.starts_with("larp.exe.backup-") {
+            if name.starts_with("larp.exe.backup-") || name.starts_with("MiniXS.exe.backup-") || name.starts_with("MiniVI.exe.backup-") {
                 out.push(entry.path());
             }
         }
@@ -1157,6 +1395,85 @@ mod tests {
         fs::remove_file(&exe).unwrap();
         assert!(matches!(patch_larpcity_exe(&bin), Err(LarpPatchError::NoExe)));
         assert_eq!(larp_exe_state(&bin), LarpExeState::NoExe);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn minixs_patch_cycle() {
+        let root = temp_root("minixspatch");
+        let bin = layout(&root, "MiniXS", "bin", &["MiniXS.exe"]);
+        let (fake, offsets) = fake_minixs_exe();
+        let exe = bin.join("MiniXS.exe");
+        fs::write(&exe, &fake).unwrap();
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
+
+        let report = patch_minixs_exe(&bin).unwrap();
+        assert!(!report.already_patched);
+        let backup = report.backup.clone().expect("patch creates a backup");
+        assert_eq!(fs::read(&backup).unwrap(), fake);
+        let patched = fs::read(&exe).unwrap();
+        assert_eq!(patched.len(), fake.len());
+        for (i, (orig, repl)) in MINIXS_PATCH_SITES.iter().enumerate() {
+            let off = offsets[i];
+            assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} patched");
+            assert_ne!(&patched[off..off + orig.len()], *orig, "site {i} unpatched");
+        }
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Patched);
+
+        // Re-patching is a no-op success and creates no second backup.
+        let again = patch_minixs_exe(&bin).unwrap();
+        assert!(again.already_patched);
+        assert!(again.backup.is_none());
+        assert_eq!(exe_backups(&bin).len(), 1);
+
+        // Restore brings the pristine bytes back (patch before writing that
+        // state away as the newest backup).
+        let restored = restore_minixs_backup(&bin).unwrap();
+        assert!(restored.backup.is_some(), "restore backs up the patched exe");
+        assert_eq!(fs::read(&exe).unwrap(), fake);
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn minixs_patch_rejects_foreign_and_mixed() {
+        let root = temp_root("minixsreject");
+        let bin = layout(&root, "MiniXS", "bin", &["MiniXS.exe"]);
+        let exe = bin.join("MiniXS.exe");
+
+        // Foreign binary: no patterns. Refused, untouched, no backup.
+        fs::write(&exe, b"not a supported MiniXS.exe").unwrap();
+        assert!(matches!(
+            patch_minixs_exe(&bin),
+            Err(LarpPatchError::MissingSite(0))
+        ));
+        assert_eq!(fs::read(&exe).unwrap(), b"not a supported MiniXS.exe");
+        assert_eq!(exe_backups(&bin).len(), 0);
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Other);
+
+        // Mixed state: first site patched by hand.
+        let (mut fake, offsets) = fake_minixs_exe();
+        fake[offsets[0]..offsets[0] + MINIXS_PATCH_SITES[0].1.len()]
+            .copy_from_slice(MINIXS_PATCH_SITES[0].1);
+        fs::write(&exe, &fake).unwrap();
+        assert!(matches!(
+            patch_minixs_exe(&bin),
+            Err(LarpPatchError::MixedState)
+        ));
+        assert_eq!(fs::read(&exe).unwrap(), fake);
+        assert_eq!(exe_backups(&bin).len(), 0);
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Other);
+
+        // Restore with no backup present.
+        assert!(matches!(
+            restore_minixs_backup(&bin),
+            Err(LarpPatchError::NoBackup)
+        ));
+
+        // Missing exe entirely.
+        fs::remove_file(&exe).unwrap();
+        assert!(matches!(patch_minixs_exe(&bin), Err(LarpPatchError::NoExe)));
+        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::NoExe);
         let _ = fs::remove_dir_all(&root);
     }
 }
