@@ -44,7 +44,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy reveal">
-          <span class="eyebrow"><span class="dot"></span> v1.8.1 · Native Rust installer</span>
+          <span class="eyebrow"><span class="dot"></span> v1.8.2 · Native Rust installer</span>
           <h1>Unlock everything<br>in <span class="grad">one click.</span></h1>
           <p class="lead">Installs the Ultimate Edition unlock, the Vintage Vice City Pack and controller support into your existing game folder. Launch the game the way you always do.</p>
           <div class="cta-row">
@@ -168,7 +168,7 @@
         </article>
       </div>
       <p class="note reveal">Game updates may overwrite files in <code>bin</code> — if the unlock disappears after an update, just rerun the installer.</p>
-      <p class="note reveal"><strong>LarpCity:</strong> setup patches <code>larp.exe</code> in place — with the original backed up first — in addition to installing controller support, so content unlocks on this runner too. Use <strong>Recovery → Restore original larp.exe</strong> to undo. Unrecognised builds are left untouched (controller support only).</p>
+      <p class="note reveal"><strong>MiniXS / MiniVI:</strong> setup patches <code>MiniXS.exe</code> in place (original backed up as <code>MiniXS.exe.backup-&lt;id&gt;</code>) — retargeting the license objects from the offline console to the valid tag — plus the controller DLL beside it. Use <strong>Recovery → Restore original MiniXS.exe</strong> to undo. Unrecognised builds get controller support only.</p>
     </section>
 
     <!-- How it works -->
@@ -193,9 +193,9 @@
         </article>
         <article class="card reveal">
           <h3>Verify your download</h3>
-          <p>SHA-256 of <code>UltimateVintageUnlocker.exe</code> (v1.8.1):</p>
+          <p>SHA-256 of <code>UltimateVintageUnlocker.exe</code> (v1.8.2):</p>
           <div class="hash-box">
-            <code id="exe-hash">9DA90BDF4830D71F6085E97F44DBB3BD2E2FC5853939AFEE0559B64AF3017D5D</code>
+            <code id="exe-hash">7E2B09C579CA0819D932E07EBBC1ADE689DEAF00136E6FC4957403C1E7D42AF0</code>
             <button class="btn btn-ghost btn-sm" id="copy-hash" type="button">Copy</button>
           </div>
           <p class="small">Check with <code>Get-FileHash .\UltimateVintageUnlocker.exe -Algorithm SHA256</code> in PowerShell. The hash proves the file matches the published one — not that it is safe.</p>

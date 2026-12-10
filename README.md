@@ -51,16 +51,23 @@ UltimateVintageUnlocker.exe --patch-larpcity-exe <game-or-bin-folder>
 UltimateVintageUnlocker.exe --restore-larp-backup <game-or-bin-folder>
 ```
 
+And the MiniXS executable (patches the license-object references in `MiniXS.exe`/`MiniVI.exe`):
+
+```powershell
+UltimateVintageUnlocker.exe --patch-minixs-exe <game-or-bin-folder>
+UltimateVintageUnlocker.exe --restore-minixs-backup <game-or-bin-folder>
+```
+
 ## Controller diagnostic
 
 Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default 15) from a terminal, or use the *Check controller* button in the wizard. It samples Windows XInput and the legacy joystick API and prints live stick/button readings plus device names. Nothing is saved or sent anywhere.
 
 ## Verify your download
 
-SHA-256 of `UltimateVintageUnlocker.exe` (v1.8.1):
+SHA-256 of `UltimateVintageUnlocker.exe` (v1.8.2):
 
 ```text
-9DA90BDF4830D71F6085E97F44DBB3BD2E2FC5853939AFEE0559B64AF3017D5D
+7E2B09C579CA0819D932E07EBBC1ADE689DEAF00136E6FC4957403C1E7D42AF0
 ```
 
 ```powershell
