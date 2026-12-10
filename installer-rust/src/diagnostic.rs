@@ -122,12 +122,16 @@ extern "system" {
 }
 
 /// The release binary is a GUI-subsystem app, so attach to (or create) a
-/// console before printing anything.
-fn ensure_console() {
+/// console before printing anything. Returns true when a console was
+/// already attached (the caller then owns no pause at exit).
+pub(crate) fn ensure_console() -> bool {
     unsafe {
         const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
-        if AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
+        if AttachConsole(ATTACH_PARENT_PROCESS) != 0 {
+            true
+        } else {
             let _ = AllocConsole();
+            false
         }
     }
 }

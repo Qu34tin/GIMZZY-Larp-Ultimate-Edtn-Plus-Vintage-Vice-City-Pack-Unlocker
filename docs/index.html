@@ -44,7 +44,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy reveal">
-          <span class="eyebrow"><span class="dot"></span> v1.7.0 · Native Rust installer</span>
+          <span class="eyebrow"><span class="dot"></span> v1.8.0 · Native Rust installer</span>
           <h1>Unlock everything<br>in <span class="grad">one click.</span></h1>
           <p class="lead">Installs the Ultimate Edition unlock, the Vintage Vice City Pack and controller support into your existing game folder. Launch the game the way you always do.</p>
           <div class="cta-row">
@@ -168,7 +168,7 @@
         </article>
       </div>
       <p class="note reveal">Game updates may overwrite files in <code>bin</code> — if the unlock disappears after an update, just rerun the installer.</p>
-      <p class="note reveal"><strong>LarpCity:</strong> controller support installs and works, but the unlock patch is built for the Gimzzy/CNF runner, so it cannot unlock content on LarpCity's runner. The installer detects the runner and tells you before you install.</p>
+      <p class="note reveal"><strong>LarpCity:</strong> setup patches <code>larp.exe</code> in place — with the original backed up first — in addition to installing controller support, so content unlocks on this runner too. Use <strong>Recovery → Restore original larp.exe</strong> to undo. Unrecognised builds are left untouched (controller support only).</p>
     </section>
 
     <!-- How it works -->
@@ -193,9 +193,9 @@
         </article>
         <article class="card reveal">
           <h3>Verify your download</h3>
-          <p>SHA-256 of <code>GimzzyUnlockerInstaller.exe</code> (v1.7.0):</p>
+          <p>SHA-256 of <code>GimzzyUnlockerInstaller.exe</code> (v1.8.0):</p>
           <div class="hash-box">
-            <code id="exe-hash">888BFE58681E521C63C4C570528DC6A21608AE231D93A0E7ABEF66F7D5027452</code>
+            <code id="exe-hash">11A64C18E672B5D154F5CFCEC8B040F549895D01AEE34BB5815B18D8412D0544</code>
             <button class="btn btn-ghost btn-sm" id="copy-hash" type="button">Copy</button>
           </div>
           <p class="small">Check with <code>Get-FileHash .\GimzzyUnlockerInstaller.exe -Algorithm SHA256</code> in PowerShell. The hash proves the file matches the published one — not that it is safe.</p>
@@ -222,15 +222,15 @@
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">How do I undo the installation?<span class="faq-chev" aria-hidden="true">▾</span></button>
-          <div class="faq-a"><p>Open the installer and use the <strong>Recovery</strong> card: restore any <code>xinput1_4.dll.backup-*</code> file the installer created, reinstall the original unlocker, or disable the unlocker completely. Backups live in the same <code>bin</code> folder.</p></div>
+          <div class="faq-a"><p>Open the installer and use the <strong>Recovery</strong> card: restore any <code>xinput1_4.dll.backup-*</code> file the installer created, reinstall the original unlocker, or disable the unlocker completely. On LarpCity, <strong>Restore original larp.exe</strong> puts back the pristine executable from its <code>larp.exe.backup-*</code>. Backups live in the same <code>bin</code> folder.</p></div>
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">Does it work after a game update?<span class="faq-chev" aria-hidden="true">▾</span></button>
           <div class="faq-a"><p>Updates can overwrite files in <code>bin</code>, which may remove the unlock. Simply rerun the installer after updating — it detects the already-configured setup and only changes what is needed.</p></div>
         </div>
         <div class="faq-item reveal">
-          <button class="faq-q" type="button" aria-expanded="false">Why doesn't the unlock work on LarpCity?<span class="faq-chev" aria-hidden="true">▾</span></button>
-          <div class="faq-a"><p>The unlock payload patches licensing checks inside the original Gimzzy runner (and CNF forks of it). LarpCity (larpcity/larp) is a different runner — an Xbox emulator whose licensing lives inside the emulated title, which this patch cannot reach. So on LarpCity the installer still installs working controller support, but nothing gets unlocked. The installer detects the runner from the game executable and tells you before you install. On Gimzzy-Larp and CNF Larp builds, unlock and controller both apply.</p></div>
+          <button class="faq-q" type="button" aria-expanded="false">How does the unlock work on LarpCity?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>LarpCity is a different runner where licensing lives inside <code>larp.exe</code> itself, so there setup patches the executable directly (five exact byte sites, verified unique in the supported build) after saving the original as <code>larp.exe.backup-&lt;id&gt;</code>. If your <code>larp.exe</code> is not the recognised build, it is left untouched and only controller support is installed. Undo anytime via <strong>Recovery → Restore original larp.exe</strong> (restoring backs up the patched exe first), or from a terminal with <code>--patch-larpcity-exe</code> / <code>--restore-larp-backup</code>. On Gimzzy-Larp and CNF builds, the DLL unlock plus controller apply as before.</p></div>
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">Windows says the file is unrecognized. Is it a virus?<span class="faq-chev" aria-hidden="true">▾</span></button>

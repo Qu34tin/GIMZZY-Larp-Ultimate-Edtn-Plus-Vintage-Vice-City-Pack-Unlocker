@@ -1,13 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title description">
   <title id="title">GIMZZY-Larp Ultimate Edtn + Vintage Vice City Pack Unlocker</title>
-  <desc id="description">A simple blue project banner for the Windows installer.</desc>
-  <rect width="1200" height="300" rx="18" fill="#172440"/>
-  <path d="M845 0h355v300H975z" fill="#21365e"/>
-  <path d="M1060 0h140v300h-35z" fill="#2c4678"/>
-  <rect x="64" y="58" width="48" height="48" rx="11" fill="#e9efff"/>
-  <text x="88" y="91" text-anchor="middle" fill="#3157b7" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24">L</text>
-  <text x="130" y="77" fill="#b9c9e8" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" letter-spacing="3">GIMZZY-LARP / CNF LARP</text>
-  <text x="64" y="158" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="44">Ultimate + Vintage Pack</text>
-  <text x="64" y="207" fill="#c6d3e9" font-family="Arial, Helvetica, sans-serif" font-size="23">Windows installer with backup and restore</text>
-  <rect x="64" y="235" width="100" height="4" rx="2" fill="#8ca9ed"/>
+  <desc id="description">Dark purple project banner with a gamepad motif for the Windows installer.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#130a26"/>
+      <stop offset="0.55" stop-color="#2e1065"/>
+      <stop offset="1" stop-color="#0b0614"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect width="1200" height="300" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="300" fill="url(#bg)"/>
+    <circle cx="990" cy="150" r="210" fill="url(#glow)"/>
+    <path d="M880 300 L1020 0 H1120 L980 300 Z" fill="#7c3aed" opacity="0.10"/>
+    <path d="M1030 300 L1170 0 H1200 V300 Z" fill="#a78bfa" opacity="0.08"/>
+    <circle cx="560" cy="52" r="3" fill="#a78bfa" opacity="0.7"/>
+    <circle cx="640" cy="250" r="3" fill="#a78bfa" opacity="0.5"/>
+    <circle cx="430" cy="240" r="2.5" fill="#c4b5fd" opacity="0.6"/>
+    <circle cx="760" cy="70" r="2.5" fill="#c4b5fd" opacity="0.5"/>
+
+    <!-- gamepad motif -->
+    <g transform="translate(885,62)">
+      <rect x="45" y="6" width="55" height="24" rx="10" fill="#a78bfa"/>
+      <rect x="120" y="6" width="55" height="24" rx="10" fill="#a78bfa"/>
+      <circle cx="42" cy="92" r="28" fill="#f4f1fb"/>
+      <circle cx="178" cy="92" r="28" fill="#f4f1fb"/>
+      <rect x="20" y="28" width="180" height="78" rx="32" fill="#f4f1fb"/>
+      <rect x="55" y="58" width="16" height="48" rx="3" fill="#4c1d95"/>
+      <rect x="39" y="74" width="48" height="16" rx="3" fill="#4c1d95"/>
+      <circle cx="160" cy="52" r="9" fill="#4c1d95"/>
+      <circle cx="178" cy="70" r="9" fill="#4c1d95"/>
+      <circle cx="160" cy="88" r="9" fill="#4c1d95"/>
+      <circle cx="142" cy="70" r="9" fill="#4c1d95"/>
+      <circle cx="110" cy="62" r="6" fill="#4c1d95"/>
+      <circle cx="110" cy="82" r="4.5" fill="#4c1d95"/>
+    </g>
+
+    <text x="64" y="72" fill="#a78bfa" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" letter-spacing="3">GIMZZY-LARP / CNF LARP / LARPCITY</text>
+    <text x="64" y="132" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="46">Ultimate + Vintage Pack</text>
+    <text x="64" y="176" fill="#b3a8cc" font-family="Arial, Helvetica, sans-serif" font-size="22">Windows installer with backup, restore and LarpCity support</text>
+    <rect x="64" y="200" width="120" height="5" rx="2.5" fill="url(#accent)"/>
+
+    <g font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="600">
+      <rect x="64" y="224" width="158" height="30" rx="15" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="143" y="244" text-anchor="middle" fill="#c4b5fd">Backup and restore</text>
+      <rect x="234" y="224" width="166" height="30" rx="15" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="317" y="244" text-anchor="middle" fill="#c4b5fd">Controller support</text>
+      <rect x="412" y="224" width="132" height="30" rx="15" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="478" y="244" text-anchor="middle" fill="#c4b5fd">LarpCity patch</text>
+    </g>
+  </g>
 </svg>

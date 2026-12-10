@@ -19,7 +19,7 @@ A single native Windows executable (written in Rust) that installs the supplied 
 | Layout | What to select |
 | --- | --- |
 | Gimzzy-Larp / CNF Larp / larp-amd | The game folder or its `bin` folder containing `larp.exe` |
-| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — **controller support only**: the unlock patch targets the Gimzzy/CNF runner and does not apply to LarpCity's runner (the installer detects this and warns before installing) |
+| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — unlock and controller both apply: setup also patches `larp.exe` in place (original backed up as `larp.exe.backup-<id>`) so the LarpCity runner reports content as owned. Use **Recovery → Restore original larp.exe** (or `--restore-larp-backup`) to undo. Unrecognised `larp.exe` builds are left untouched and get controller support only |
 | Gimzzy 2.0–4.0 (any top-folder name) | The top folder or its `bin` folder containing `larp.exe` |
 | MiniXS / MiniVI | The folder containing `MiniXS.exe` or `MiniVI.exe` |
 
@@ -42,6 +42,14 @@ Every replaced file is backed up first (`xinput1_4.dll.backup-<id>` in the same 
 - **Restore a backup** — put back any installer-created DLL backup.
 - **Restore original unlocker** — reinstall the bundled unlocker DLL (controller proxy disabled).
 - **Disable unlocker** — move the exact bundled unlocker DLL into a backup.
+- **Restore original larp.exe** — put back the pristine `larp.exe` from the newest `larp.exe.backup-<id>` (LarpCity; the patched exe is backed up first).
+
+From a terminal you can also patch/restore the LarpCity executable directly:
+
+```powershell
+GimzzyUnlockerInstaller.exe --patch-larpcity-exe <game-or-bin-folder>
+GimzzyUnlockerInstaller.exe --restore-larp-backup <game-or-bin-folder>
+```
 
 ## Controller diagnostic
 
@@ -49,10 +57,10 @@ Run `GimzzyUnlockerInstaller.exe --check-controller [seconds]` (1–120, default
 
 ## Verify your download
 
-SHA-256 of `GimzzyUnlockerInstaller.exe` (v1.7.0):
+SHA-256 of `GimzzyUnlockerInstaller.exe` (v1.8.0):
 
 ```text
-888BFE58681E521C63C4C570528DC6A21608AE231D93A0E7ABEF66F7D5027452
+11A64C18E672B5D154F5CFCEC8B040F549895D01AEE34BB5815B18D8412D0544
 ```
 
 ```powershell

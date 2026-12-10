@@ -38,13 +38,14 @@ const STEPS: [(&str, &str); 3] = [
 const PICKER_TITLE: &str =
     "Select your game folder or its bin folder (containing larp.exe), or the folder containing MiniXS.exe.";
 
-const LARPCITY_NOTE: &str = "This folder uses the LarpCity runner. The bundled unlock patch is built for the Gimzzy/CNF runner, so it does not unlock content on this build — controller support will still be installed.";
+const LARPCITY_NOTE: &str = "This folder uses the LarpCity runner. Setup also patches larp.exe (with a backup) so content unlocks on this build, plus controller support. Use Recovery → Restore original larp.exe to undo.";
 
 enum ConfirmAction {
     Install,
     RestoreBackup { bin: PathBuf, backup: PathBuf },
     RestoreOriginal { bin: PathBuf },
     Disable { bin: PathBuf },
+    RestoreLarpExe { bin: PathBuf },
 }
 
 impl ConfirmAction {
@@ -102,6 +103,8 @@ pub struct InstallerApp {
     /// Cached on selection change (hashing a game exe per frame is too slow).
     exe_name: Option<String>,
     runner: core::RunnerKind,
+    /// Cached larp.exe patch state for the selected bin (LarpCity builds).
+    larp_state: core::LarpExeState,
 }
 
 impl InstallerApp {
@@ -123,6 +126,7 @@ impl InstallerApp {
             modal: None,
             exe_name: None,
             runner: core::RunnerKind::Unknown,
+            larp_state: core::LarpExeState::NoExe,
         };
         app.refresh_bin_text();
         app
@@ -133,6 +137,7 @@ impl InstallerApp {
             Some(path) => {
                 self.exe_name = core::detected_exe_name(path);
                 self.runner = core::classify_runner(path);
+                self.larp_state = core::larp_exe_state(path);
                 let text = path.display().to_string();
                 if self.bin_found_auto {
                     format!("{text}  (found automatically)")
@@ -143,6 +148,7 @@ impl InstallerApp {
             None => {
                 self.exe_name = None;
                 self.runner = core::RunnerKind::Unknown;
+                self.larp_state = core::LarpExeState::NoExe;
                 "No folder selected".to_string()
             }
         };
@@ -170,9 +176,9 @@ impl InstallerApp {
             ),
             core::RunnerKind::LarpCity => (
                 format!(
-                    "Detected {exe} — LarpCity runner: unlock patch not supported here (controller only)."
+                    "Detected {exe} — LarpCity runner: unlock (larp.exe patch) + controller supported."
                 ),
-                AMBER,
+                GREEN,
             ),
             core::RunnerKind::Unknown => (format!("Detected: {exe}"), MUTED),
         })
@@ -266,6 +272,29 @@ impl InstallerApp {
         })
     }
 
+    fn start_restore_larp_exe(&self) -> Option<Modal> {
+        let bin = match self.pick_bin() {
+            Ok(Some(bin)) => bin,
+            Ok(None) => return None,
+            Err(e) => return Some(Modal::error("Invalid folder", e)),
+        };
+        let Some(backup) = core::find_latest_larp_exe_backup(&bin) else {
+            return Some(Modal::error(
+                "No backup found",
+                "No larp.exe backup from this installer was found in the selected folder.".to_string(),
+            ));
+        };
+        Some(Modal::Confirm {
+            title: "Confirm restore".to_string(),
+            body: format!(
+                "Restore the original larp.exe into:\n{}\n\nNewest backup:\n{}\n\nThe patched exe is backed up first. Content locks return until you patch again.",
+                bin.display(),
+                backup.display()
+            ),
+            action: ConfirmAction::RestoreLarpExe { bin },
+        })
+    }
+
     fn execute_confirm(&mut self, action: ConfirmAction) {
         match action {
             ConfirmAction::Install => self.do_install(),
@@ -287,6 +316,19 @@ impl InstallerApp {
                     Err(e) => Modal::error("Disable failed", e),
                 });
             }
+            ConfirmAction::RestoreLarpExe { bin } => {
+                self.modal = Some(match core::restore_larp_exe_backup(&bin) {
+                    Ok(report) => Modal::message(
+                        "Gimzzy Ultimate & Vintage Installer",
+                        format!(
+                            "Original larp.exe restored.\nSHA-256: {}\n\nThe patched exe was backed up first; re-run Install to patch again.",
+                            report.sha256_after
+                        ),
+                        false,
+                    ),
+                    Err(e) => Modal::error("Restore failed", e.to_string()),
+                });
+            }
         }
     }
 
@@ -301,15 +343,35 @@ impl InstallerApp {
         match core::install_controller_beta(&bin, self.slot) {
             Ok(result) => {
                 let runner = self.runner;
+                let larp_state = self.larp_state;
                 self.step = 0;
                 self.bin = None;
                 self.bin_found_auto = false;
                 self.refresh_bin_text();
-                let body = if runner == core::RunnerKind::LarpCity {
-                    format!("{result}\n\n{LARPCITY_NOTE}")
-                } else {
-                    result
-                };
+                let mut body = result;
+                // LarpCity unlocks live in larp.exe itself: patch it after the
+                // DLLs (also for unrecognised-but-patchable builds).
+                if runner == core::RunnerKind::LarpCity
+                    || larp_state == core::LarpExeState::Unpatched
+                {
+                    match core::patch_larpcity_exe(&bin) {
+                        Ok(report) if report.already_patched => {
+                            body.push_str("\n\nlarp.exe is already patched for LarpCity unlock.");
+                        }
+                        Ok(report) => {
+                            body.push_str("\n\nlarp.exe patched for LarpCity unlock.");
+                            if let Some(backup) = &report.backup {
+                                body.push_str(&format!(
+                                    "\nOriginal saved as:\n{}",
+                                    backup.display()
+                                ));
+                            }
+                        }
+                        Err(e) => {
+                            body.push_str(&format!("\n\nCould not patch larp.exe: {e}"));
+                        }
+                    }
+                }
                 self.modal = Some(Modal::message(
                     "Gimzzy Ultimate & Vintage Installer",
                     body,
@@ -568,14 +630,30 @@ impl InstallerApp {
                 );
                 let (runner_text, runner_color) = match self.runner {
                     core::RunnerKind::Gimzzy => ("Gimzzy runner (supported)", GREEN),
-                    core::RunnerKind::LarpCity => ("LarpCity runner (controller only)", AMBER),
+                    core::RunnerKind::LarpCity => match self.larp_state {
+                        core::LarpExeState::Patched => {
+                            ("LarpCity runner — larp.exe patched", GREEN)
+                        }
+                        core::LarpExeState::Unpatched => {
+                            ("LarpCity runner — will patch larp.exe", GREEN)
+                        }
+                        _ => ("LarpCity runner (exe patch unavailable)", AMBER),
+                    },
                     core::RunnerKind::Unknown => ("Unrecognised build", MUTED),
                 };
                 self.summary_row(ui, "Runner", runner_text, runner_color);
                 self.summary_row(ui, "Controller slot", &self.slot.to_string(), INK);
                 if self.runner == core::RunnerKind::LarpCity {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(LARPCITY_NOTE).size(12.5).color(AMBER));
+                    let (text, color) = if self.larp_state == core::LarpExeState::Other {
+                        (
+                            "Note: this larp.exe build is not recognised for patching — only controller support will be installed.",
+                            AMBER,
+                        )
+                    } else {
+                        (LARPCITY_NOTE, MUTED)
+                    };
+                    ui.label(RichText::new(text).size(12.5).color(color));
                 }
             }
         }
@@ -716,6 +794,18 @@ impl InstallerApp {
                                 .clicked()
                             {
                                 if let Some(modal) = self.start_disable() {
+                                    self.modal = Some(modal);
+                                }
+                            }
+                            ui.add_space(8.0);
+                            if ui
+                                .add(secondary_button(
+                                    "Restore original larp.exe",
+                                    Vec2::new(216.0, 38.0),
+                                ))
+                                .clicked()
+                            {
+                                if let Some(modal) = self.start_restore_larp_exe() {
                                     self.modal = Some(modal);
                                 }
                             }
