@@ -843,6 +843,26 @@ impl InstallerApp {
                                 }
                             }
                         }
+                        if runner == core::RunnerKind::MiniXs
+                            || self.minixs_state == core::MiniXsExeState::Unpatched
+                        {
+                            if let Ok(report) = core::patch_minixs_exe(&bin) {
+                                if report.already_patched {
+                                    body.push_str(&format!(
+                                        "\n\nMiniXS.exe is already patched: {}\nSHA-256: {}",
+                                        report.exe.display(),
+                                        report.sha256_after
+                                    ));
+                                } else {
+                                    body.push_str(&format!(
+                                        "\n\nMiniXS.exe patched: {}\nSHA-256 before: {}\nSHA-256 after: {}",
+                                        report.exe.display(),
+                                        report.sha256_before,
+                                        report.sha256_after
+                                    ));
+                                }
+                            }
+                        }
                         self.modal = Some(Modal::message(
                             "Installation complete".to_string(),
                             body,
@@ -859,72 +879,210 @@ impl InstallerApp {
                 }
             }
             ConfirmAction::RestoreBackup { bin: _bin, backup: _backup } => {
-                self.modal = Some(Modal::Message {
-                    title: "Restore backup".to_string(),
-                    body: "Undo or manage a previous installation at any time.".to_string(),
-                    error: false,
-                });
+                if let Some(bin) = self.bin.clone() {
+                    match core::restore_xinput(&bin, &bin.join("xinput1_4.dll.backup")) {
+                        Ok(result) => {
+                            self.modal = Some(Modal::message(
+                                "Restore backup".to_string(),
+                                result,
+                                false,
+                            ));
+                        }
+                        Err(e) => {
+                            self.modal = Some(Modal::message(
+                                "Restore failed".to_string(),
+                                e,
+                                true,
+                            ));
+                        }
+                    }
+                }
             }
             ConfirmAction::RestoreOriginal { bin: _bin } => {
-                self.modal = Some(Modal::Message {
-                    title: "Restore original".to_string(),
-                    body: "Undo or manage a previous installation at any time.".to_string(),
-                    error: false,
-                });
+                if let Some(bin) = self.bin.clone() {
+                    match core::install_xinput(&bin) {
+                        Ok(result) => {
+                            self.modal = Some(Modal::message(
+                                "Restore original".to_string(),
+                                result,
+                                false,
+                            ));
+                        }
+                        Err(e) => {
+                            self.modal = Some(Modal::message(
+                                "Restore failed".to_string(),
+                                e,
+                                true,
+                            ));
+                        }
+                    }
+                }
             }
-            ConfirmAction::Disable { bin } => {
-                self.modal = Some(Modal::Message {
-                    title: "Disable unlocker".to_string(),
-                    body: format!("Disabling unlocker for {}", bin.display()),
-                    error: false,
-                });
+            ConfirmAction::Disable { bin: _bin } => {
+                if let Some(bin) = self.bin.clone() {
+                    match core::disable_xinput(&bin) {
+                        Ok(result) => {
+                            self.modal = Some(Modal::message(
+                                "Disable unlocker".to_string(),
+                                result,
+                                false,
+                            ));
+                        }
+                        Err(e) => {
+                            self.modal = Some(Modal::message(
+                                "Disable failed".to_string(),
+                                e,
+                                true,
+                            ));
+                        }
+                    }
+                }
             }
             ConfirmAction::RestoreLarpExe { bin: _ } => {
-                self.start_restore_larp_exe();
+                if let Some(bin) = self.bin.clone() {
+                    match core::restore_larp_exe_backup(&bin) {
+                        Ok(report) => {
+                            self.modal = Some(Modal::message(
+                                "Restore original larp.exe".to_string(),
+                                format!(
+                                    "Original larp.exe restored: {}\nSHA-256: {}",
+                                    report.exe.display(),
+                                    report.sha256_after
+                                ),
+                                false,
+                            ));
+                        }
+                        Err(e) => {
+                            self.modal = Some(Modal::message(
+                                "Restore failed".to_string(),
+                                e.to_string(),
+                                true,
+                            ));
+                        }
+                    }
+                }
             }
             ConfirmAction::RestoreMinixsExe { bin: _ } => {
-                self.start_restore_minixs_exe();
+                if let Some(bin) = self.bin.clone() {
+                    match core::restore_minixs_backup(&bin) {
+                        Ok(report) => {
+                            self.modal = Some(Modal::message(
+                                "Restore original MiniXS.exe".to_string(),
+                                format!(
+                                    "Original MiniXS.exe restored: {}\nSHA-256: {}",
+                                    report.exe.display(),
+                                    report.sha256_after
+                                ),
+                                false,
+                            ));
+                        }
+                        Err(e) => {
+                            self.modal = Some(Modal::message(
+                                "Restore failed".to_string(),
+                                e.to_string(),
+                                true,
+                            ));
+                        }
+                    }
+                }
             }
         }
     }
 
-    fn start_restore_backup(&self) -> Option<Modal> {
-        Some(Modal::Message {
+    fn start_restore_backup(&mut self) -> Option<Modal> {
+        let bin = self.bin.clone()?;
+        // Look for any xinput1_4.dll.backup files in the bin folder
+        let backup_path = std::fs::read_dir(&bin)
+            .ok()
+            .and_then(|entries| {
+                entries
+                    .filter_map(|e| e.ok())
+                    .find(|e| e.file_name().to_string_lossy().contains("xinput1_4.dll.backup"))
+                    .map(|e| e.path())
+            });
+        let backup = match backup_path {
+            Some(p) => p,
+            None => return Some(Modal::message(
+                "Restore backup".to_string(),
+                "No xinput1_4.dll backup found in game folder.\nInstall the unlocker first, which creates a backup.".to_string(),
+                true,
+            )),
+        };
+        Some(Modal::Confirm {
             title: "Restore backup".to_string(),
-            body: "Undo or manage a previous installation at any time.".to_string(),
-            error: false,
+            body: format!(
+                "Restore the xinput1_4.dll backup?\n\nBackup: {}\nGame folder: {}",
+                backup.display(),
+                bin.display()
+            ),
+            action: ConfirmAction::RestoreBackup {
+                bin,
+                backup,
+            },
         })
     }
 
-    fn start_restore_original(&self) -> Option<Modal> {
-        Some(Modal::Message {
-            title: "Restore original".to_string(),
-            body: "Undo or manage a previous installation at any time.".to_string(),
-            error: false,
+    fn start_restore_original(&mut self) -> Option<Modal> {
+        let bin = self.bin.clone()?;
+        Some(Modal::Confirm {
+            title: "Restore original unlocker".to_string(),
+            body: format!(
+                "Restore the original (unlocked) xinput1_4.dll?\n\nGame folder: {}\n\nThis keeps controller support if installed.",
+                bin.display()
+            ),
+            action: ConfirmAction::RestoreOriginal { bin },
         })
     }
 
-    fn start_disable(&self) -> Option<Modal> {
-        Some(Modal::Message {
+    fn start_disable(&mut self) -> Option<Modal> {
+        let bin = self.bin.clone()?;
+        Some(Modal::Confirm {
             title: "Disable unlocker".to_string(),
-            body: "Undo or manage a previous installation at any time.".to_string(),
-            error: false,
+            body: format!(
+                "Disable the unlocker DLL?\n\nGame folder: {}\n\nThe original file is restored and the unlocker is removed.",
+                bin.display()
+            ),
+            action: ConfirmAction::Disable { bin },
         })
     }
 
-    fn start_restore_larp_exe(&self) -> Option<Modal> {
-        Some(Modal::Message {
+    fn start_restore_larp_exe(&mut self) -> Option<Modal> {
+        let bin = self.bin.clone()?;
+        if core::find_latest_larp_exe_backup(&bin).is_none() {
+            return Some(Modal::message(
+                "Restore original larp.exe".to_string(),
+                "No larp.exe backup found. Install the unlocker first, which creates a backup."
+                    .to_string(),
+                true,
+            ));
+        }
+        Some(Modal::Confirm {
             title: "Restore original larp.exe".to_string(),
-            body: "Restore the original larp.exe from backup.".to_string(),
-            error: false,
+            body: format!(
+                "Restore the original larp.exe from backup?\n\nGame folder: {}\n\nThe patched exe is backed up first.",
+                bin.display()
+            ),
+            action: ConfirmAction::RestoreLarpExe { bin },
         })
     }
 
-    fn start_restore_minixs_exe(&self) -> Option<Modal> {
-        Some(Modal::Message {
+    fn start_restore_minixs_exe(&mut self) -> Option<Modal> {
+        let bin = self.bin.clone()?;
+        if core::find_latest_minixs_backup(&bin).is_none() {
+            return Some(Modal::message(
+                "Restore original MiniXS.exe".to_string(),
+                "No MiniXS.exe backup found. Install the unlocker first, which creates a backup."
+                    .to_string(),
+                true,
+            ));
+        }
+        Some(Modal::Confirm {
             title: "Restore original MiniXS.exe".to_string(),
-            body: "Restore the original MiniXS.exe from backup.".to_string(),
-            error: false,
+            body: format!(
+                "Restore the original MiniXS.exe from backup?\n\nGame folder: {}\n\nThe patched exe is backed up first.",
+                bin.display()
+            ),
+            action: ConfirmAction::RestoreMinixsExe { bin },
         })
     }
 
