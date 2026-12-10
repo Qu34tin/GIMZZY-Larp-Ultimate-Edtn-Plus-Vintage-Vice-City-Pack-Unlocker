@@ -702,7 +702,7 @@ fn classify_sites(bytes: &[u8]) -> Result<Vec<SiteState>, LarpPatchError> {
 /// itself when validation fails (e.g. the exe was already deleted, but a
 /// backup still needs restoring). Callers then report the specific
 /// `larp.exe`/backup problem instead of a generic folder error.
-fn resolve_bin(bin: &Path) -> PathBuf {
+pub fn resolve_bin(bin: &Path) -> PathBuf {
     get_game_bin(bin).unwrap_or_else(|_| bin.to_path_buf())
 }
 
