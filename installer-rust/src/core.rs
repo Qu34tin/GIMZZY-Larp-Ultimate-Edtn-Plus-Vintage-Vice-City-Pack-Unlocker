@@ -143,11 +143,12 @@ pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
     )
 }
 
-/// Which game "runner" lives in a bin folder. The unlock payload patches the
-/// original Gimzzy runner (and CNF forks of it). LarpCity (larpcity/larp) is
-/// a separate Xbox-emulator runner: its licensing checks live in the
-/// emulated title, so the unlock patch cannot apply there — only the
-/// controller proxy is useful on that build.
+/// Which game "runner" lives in a bin folder. The unlock DLL payload works
+/// on the Gimzzy runner and its CNF forks (the same xinput surface). LarpCity
+/// is an Xbox-emulator runner whose licensing lives in `larp.exe` itself;
+/// there the DLL only provides the controller surface (via the proxy
+/// forwarding to `unlocker_original.dll`) and the unlock is applied by
+/// patching `larp.exe` directly.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RunnerKind {
     Gimzzy,
@@ -158,6 +159,7 @@ pub enum RunnerKind {
 /// SHA-256 of known Gimzzy `larp.exe` builds.
 const GIMZZY_EXE_HASHES: &[&str] = &[
     "F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35",
+    "BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64",
 ];
 /// SHA-256 of known LarpCity `larp.exe` builds (v1.3.0).
 const LARPCITY_EXE_HASHES: &[&str] = &[
@@ -176,6 +178,8 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
         }
     }
     // Corroborate via the package BUILD.txt beside bin (LarpCity ships one).
+    // Only reached with an unrecognised exe, so a known Gimzzy hash above
+    // always wins; this catches LarpCity builds whose exe hash changed.
     if let Some(parent) = bin.parent() {
         if let Ok(text) = fs::read_to_string(parent.join("BUILD.txt")) {
             if text.to_lowercase().contains("larpcity") {
@@ -981,6 +985,12 @@ mod tests {
         // Unknown build: no BUILD.txt, unrecognised exe hash.
         let gz_bin = layout(&root, "Gimzzy-Larp", "bin", &["larp.exe"]);
         assert_eq!(classify_runner(&gz_bin), RunnerKind::Unknown);
+        // The known Gimzzy digests (incl. the current "UPDATED" build) are
+        // in the classify list; classify_runner's hash path uses them.
+        assert!(GIMZZY_EXE_HASHES
+            .contains(&"F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35"));
+        assert!(GIMZZY_EXE_HASHES
+            .contains(&"BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64"));
         let _ = fs::remove_dir_all(&root);
     }
 

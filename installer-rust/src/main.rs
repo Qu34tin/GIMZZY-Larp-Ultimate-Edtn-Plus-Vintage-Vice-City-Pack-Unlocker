@@ -51,8 +51,8 @@ fn maybe_pause(created_console: bool) {
 
 fn print_usage() {
     println!("Usage:");
-    println!("  GimzzyUnlockerInstaller.exe {PATCH_FLAG} <game-or-bin-folder>");
-    println!("  GimzzyUnlockerInstaller.exe {RESTORE_FLAG} <game-or-bin-folder>");
+    println!("  UltimateVintageUnlocker.exe {PATCH_FLAG} <game-or-bin-folder>");
+    println!("  UltimateVintageUnlocker.exe {RESTORE_FLAG} <game-or-bin-folder>");
 }
 
 /// Handle `--patch-larpcity-exe` / `--restore-larp-backup`.

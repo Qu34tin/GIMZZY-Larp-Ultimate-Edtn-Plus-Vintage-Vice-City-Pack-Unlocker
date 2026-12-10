@@ -27,7 +27,7 @@ The installer auto-detects a matching folder in your Documents, Desktop, Downloa
 
 ## Installation
 
-1. Download [`GimzzyUnlockerInstaller.exe`](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/GimzzyUnlockerInstaller.exe) from the latest release. Nothing else is needed.
+1. Download [`UltimateVintageUnlocker.exe`](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/UltimateVintageUnlocker.exe) from the latest release. Nothing else is needed.
 2. Close the game, then double-click the installer.
 3. **Choose your game folder** — the auto-detected folder is pre-filled; use *Browse…* to pick another one.
 4. **Pick your controller** — select the joystick number (usually `0`). Not sure? Click *Check controller* and move your sticks/buttons; the diagnostic shows live readings and the joystick index.
@@ -47,24 +47,24 @@ Every replaced file is backed up first (`xinput1_4.dll.backup-<id>` in the same 
 From a terminal you can also patch/restore the LarpCity executable directly:
 
 ```powershell
-GimzzyUnlockerInstaller.exe --patch-larpcity-exe <game-or-bin-folder>
-GimzzyUnlockerInstaller.exe --restore-larp-backup <game-or-bin-folder>
+UltimateVintageUnlocker.exe --patch-larpcity-exe <game-or-bin-folder>
+UltimateVintageUnlocker.exe --restore-larp-backup <game-or-bin-folder>
 ```
 
 ## Controller diagnostic
 
-Run `GimzzyUnlockerInstaller.exe --check-controller [seconds]` (1–120, default 15) from a terminal, or use the *Check controller* button in the wizard. It samples Windows XInput and the legacy joystick API and prints live stick/button readings plus device names. Nothing is saved or sent anywhere.
+Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default 15) from a terminal, or use the *Check controller* button in the wizard. It samples Windows XInput and the legacy joystick API and prints live stick/button readings plus device names. Nothing is saved or sent anywhere.
 
 ## Verify your download
 
-SHA-256 of `GimzzyUnlockerInstaller.exe` (v1.8.0):
+SHA-256 of `UltimateVintageUnlocker.exe` (v1.8.1):
 
 ```text
-11A64C18E672B5D154F5CFCEC8B040F549895D01AEE34BB5815B18D8412D0544
+9DA90BDF4830D71F6085E97F44DBB3BD2E2FC5853939AFEE0559B64AF3017D5D
 ```
 
 ```powershell
-Get-FileHash -LiteralPath '.\GimzzyUnlockerInstaller.exe' -Algorithm SHA256
+Get-FileHash -LiteralPath '.\UltimateVintageUnlocker.exe' -Algorithm SHA256
 ```
 
 The hash only proves your file matches the published one — it says nothing about safety. The bundled unlocker DLL (`xinput1_4.dll`) SHA-256 is `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF`.
@@ -74,7 +74,7 @@ The hash only proves your file matches the published one — it says nothing abo
 Requires [Rust](https://rustup.rs) (`cargo` on PATH):
 
 ```powershell
-.\installer-rust\Build.ps1 -Proxy ".\proxy\xinput1_4.dll" -Output ".\GimzzyUnlockerInstaller.exe"
+.\installer-rust\Build.ps1 -Proxy ".\proxy\xinput1_4.dll" -Output ".\UltimateVintageUnlocker.exe"
 ```
 
 The script verifies the payload hashes, runs `cargo build --release`, and copies the result to `-Output`. Or build directly:

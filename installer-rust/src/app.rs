@@ -180,7 +180,17 @@ impl InstallerApp {
                 ),
                 GREEN,
             ),
-            core::RunnerKind::Unknown => (format!("Detected: {exe}"), MUTED),
+                    core::RunnerKind::Unknown => match self.larp_state {
+                        // Byte-pattern recognised even without a known hash:
+                        // not a Gimzzy build we know, but patchable.
+                        core::LarpExeState::Unpatched | core::LarpExeState::Patched => (
+                            format!(
+                                "Detected {exe} — LarpCity-style build: unlock (larp.exe patch) + controller supported."
+                            ),
+                            GREEN,
+                        ),
+                        _ => (format!("Detected: {exe}"), MUTED),
+                    },
         })
     }
 
@@ -639,7 +649,15 @@ impl InstallerApp {
                         }
                         _ => ("LarpCity runner (exe patch unavailable)", AMBER),
                     },
-                    core::RunnerKind::Unknown => ("Unrecognised build", MUTED),
+                    core::RunnerKind::Unknown => match self.larp_state {
+                        core::LarpExeState::Patched => {
+                            ("LarpCity-style build — larp.exe patched", GREEN)
+                        }
+                        core::LarpExeState::Unpatched => {
+                            ("LarpCity-style build — will patch larp.exe", GREEN)
+                        }
+                        _ => ("Unrecognised build", MUTED),
+                    },
                 };
                 self.summary_row(ui, "Runner", runner_text, runner_color);
                 self.summary_row(ui, "Controller slot", &self.slot.to_string(), INK);
@@ -742,7 +760,12 @@ impl InstallerApp {
                                         bin.display(),
                                         self.slot
                                     );
-                                    if self.runner == core::RunnerKind::LarpCity {
+                if self.runner == core::RunnerKind::LarpCity
+                    || matches!(
+                        self.larp_state,
+                        core::LarpExeState::Unpatched | core::LarpExeState::Patched
+                    )
+                {
                                         body.push_str(&format!("\n\n{LARPCITY_NOTE}"));
                                     }
                                     self.modal = Some(Modal::Confirm {
