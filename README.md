@@ -64,10 +64,10 @@ Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default
 
 ## Verify your download
 
-SHA-256 of `UltimateVintageUnlocker.exe` (v1.8.2):
+SHA-256 of `UltimateVintageUnlocker.exe` (v1.9.0):
 
 ```text
-7E2B09C579CA0819D932E07EBBC1ADE689DEAF00136E6FC4957403C1E7D42AF0
+8AFDA0EA5581E8D7173B1D657D0ACFA85939D73BF41F2D51668EC00962647FAE
 ```
 
 ```powershell
