@@ -1,8 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(feature = "liquid-glass")]
-mod app_liquid_glass;
-#[cfg(not(feature = "liquid-glass"))]
 mod app;
 mod core;
 mod diagnostic;
@@ -207,8 +204,5 @@ fn main() {
     if let Some(code) = run_minixs_cli(&args) {
         std::process::exit(code);
     }
-    #[cfg(feature = "liquid-glass")]
-    app_liquid_glass::run();
-    #[cfg(not(feature = "liquid-glass"))]
     app::run();
 }

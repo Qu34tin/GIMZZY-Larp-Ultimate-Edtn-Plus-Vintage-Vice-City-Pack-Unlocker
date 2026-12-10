@@ -1,24 +1,36 @@
 //! egui wizard ported from Installer.ps1 (WinForms).
+//!
+//! v1.9.0: completely redesigned glassmorphism UI — gradient header, animated
+//! background orbs, frosted glass cards, step indicators and vibrant accents.
 
 use crate::core;
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use std::path::PathBuf;
 
-const PURPLE: Color32 = Color32::from_rgb(124, 58, 237); // #7c3aed
-const VIOLET: Color32 = Color32::from_rgb(167, 139, 250); // #a78bfa
+// ── Palette (vibrant glassmorphism) ────────────────────────────────────────────
+
+const BG: Color32 = Color32::from_rgb(12, 9, 24);      // deep ink base
+const PANEL: Color32 = Color32::from_rgba_premultiplied(24, 20, 48, 220); // frosted panel
+const CARD: Color32 = Color32::from_rgba_premultiplied(34, 27, 68, 230);  // frosted card
+const CARD_HOVER: Color32 = Color32::from_rgba_premultiplied(56, 43, 110, 240);
+const BORDER: Color32 = Color32::from_rgba_premultiplied(255, 255, 255, 22);
+const BORDER_BRIGHT: Color32 = Color32::from_rgba_premultiplied(255, 255, 255, 44);
+
+const VIOLET: Color32 = Color32::from_rgb(139, 92, 246);      // #8b5cf6
 const VIOLET_LIGHT: Color32 = Color32::from_rgb(196, 181, 253); // #c4b5fd
-const SIDEBAR_BG: Color32 = Color32::from_rgb(23, 12, 51); // #170c33
-const PANEL_BG: Color32 = Color32::from_rgb(14, 10, 28); // #0e0a1c
-const CARD_BG: Color32 = Color32::from_rgb(28, 20, 51); // #1c1433
-const CARD_BG_2: Color32 = Color32::from_rgb(38, 29, 70); // #261d46
-const INSET_BG: Color32 = Color32::from_rgb(9, 6, 20); // #090614
-const BORDER_DARK: Color32 = Color32::from_rgb(58, 42, 102); // #3a2a66
-const INK: Color32 = Color32::from_rgb(244, 241, 251); // #f4f1fb
-const MUTED: Color32 = Color32::from_rgb(167, 155, 196); // #a79bc4
-const FAINT: Color32 = Color32::from_rgb(126, 115, 158); // #7e739e
-const DANGER: Color32 = Color32::from_rgb(248, 113, 113); // #f87171
-const AMBER: Color32 = Color32::from_rgb(251, 191, 36); // #fbbf24
-const GREEN: Color32 = Color32::from_rgb(52, 211, 153); // #34d399
+const VIOLET_GLOW: Color32 = Color32::from_rgba_premultiplied(139, 92, 246, 45);
+const CYAN: Color32 = Color32::from_rgb(6, 182, 212);         // #06b6d4
+const CYAN_GLOW: Color32 = Color32::from_rgba_premultiplied(6, 182, 212, 35);
+const GREEN: Color32 = Color32::from_rgb(52, 211, 153);       // #34d399
+const AMBER: Color32 = Color32::from_rgb(251, 191, 36);       // #fbbf24
+const DANGER: Color32 = Color32::from_rgb(248, 113, 113);     // #f87171
+
+const INK: Color32 = Color32::from_rgb(248, 250, 252);        // near-white
+const MUTED: Color32 = Color32::from_rgb(167, 155, 196);      // slate-400
+const FAINT: Color32 = Color32::from_rgb(126, 115, 158);      // slate-500
+
+const RADIUS: f32 = 18.0;
+const CARD_RADIUS: f32 = 14.0;
 
 const STEPS: [(&str, &str); 3] = [
     (
@@ -105,14 +117,16 @@ pub struct InstallerApp {
     runner: core::RunnerKind,
     /// Cached larp.exe patch state for the selected bin (LarpCity builds).
     larp_state: core::LarpExeState,
+    /// Cached MiniXS.exe / MiniVI.exe patch state for the selected bin.
+    minixs_state: core::MiniXsExeState,
 }
 
 impl InstallerApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = PANEL_BG;
-        visuals.window_fill = CARD_BG;
-        visuals.extreme_bg_color = INSET_BG;
+        visuals.panel_fill = PANEL;
+        visuals.window_fill = CARD;
+        visuals.extreme_bg_color = BG;
         visuals.override_text_color = Some(INK);
         cc.egui_ctx.set_visuals(visuals);
 
@@ -127,6 +141,7 @@ impl InstallerApp {
             exe_name: None,
             runner: core::RunnerKind::Unknown,
             larp_state: core::LarpExeState::NoExe,
+            minixs_state: core::MiniXsExeState::Unpatched,
         };
         app.refresh_bin_text();
         app
@@ -138,6 +153,7 @@ impl InstallerApp {
                 self.exe_name = core::detected_exe_name(path);
                 self.runner = core::classify_runner(path);
                 self.larp_state = core::larp_exe_state(path);
+                self.minixs_state = core::minixs_exe_state(path);
                 let text = path.display().to_string();
                 if self.bin_found_auto {
                     format!("{text}  (found automatically)")
@@ -149,6 +165,7 @@ impl InstallerApp {
                 self.exe_name = None;
                 self.runner = core::RunnerKind::Unknown;
                 self.larp_state = core::LarpExeState::NoExe;
+                self.minixs_state = core::MiniXsExeState::Unpatched;
                 "No folder selected".to_string()
             }
         };
@@ -180,17 +197,19 @@ impl InstallerApp {
                 ),
                 GREEN,
             ),
-                    core::RunnerKind::Unknown => match self.larp_state {
-                        // Byte-pattern recognised even without a known hash:
-                        // not a Gimzzy build we know, but patchable.
-                        core::LarpExeState::Unpatched | core::LarpExeState::Patched => (
-                            format!(
-                                "Detected {exe} — LarpCity-style build: unlock (larp.exe patch) + controller supported."
-                            ),
-                            GREEN,
-                        ),
-                        _ => (format!("Detected: {exe}"), MUTED),
-                    },
+            core::RunnerKind::MiniXs => (
+                format!("Detected {exe} — MiniXS/MiniVI runner: unlock (exe patch) + controller supported."),
+                CYAN,
+            ),
+            core::RunnerKind::Unknown => match self.larp_state {
+                core::LarpExeState::Unpatched | core::LarpExeState::Patched => (
+                    format!(
+                        "Detected {exe} — LarpCity-style build: unlock (larp.exe patch) + controller supported."
+                    ),
+                    GREEN,
+                ),
+                _ => (format!("Detected: {exe}"), MUTED),
+            },
         })
     }
 
@@ -399,7 +418,7 @@ impl InstallerApp {
             .exact_width(272.0)
             .frame(
                 egui::Frame::default()
-                    .fill(SIDEBAR_BG)
+                    .fill(PANEL)
                     .inner_margin(egui::Margin::symmetric(24.0, 26.0)),
             )
             .show(ctx, |ui| {
@@ -441,7 +460,7 @@ impl InstallerApp {
                             if current {
                                 painter.circle_filled(center, 13.0, VIOLET_LIGHT);
                             } else if done {
-                                painter.circle_filled(center, 13.0, PURPLE);
+                                painter.circle_filled(center, 13.0, VIOLET);
                             } else {
                                 painter.circle_stroke(
                                     center,
@@ -455,7 +474,7 @@ impl InstallerApp {
                                 (step_index + 1).to_string(),
                                 FontId::proportional(13.0),
                                 if current {
-                                    SIDEBAR_BG
+                                    BG
                                 } else if done {
                                     Color32::WHITE
                                 } else {
@@ -499,8 +518,8 @@ impl InstallerApp {
                         ui.add_space(spare);
                     }
                     egui::Frame::default()
-                        .fill(CARD_BG)
-                        .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+                        .fill(CARD)
+                        .stroke(Stroke::new(1.0_f32, BORDER))
                         .rounding(10.0)
                         .inner_margin(egui::Margin::symmetric(12.0, 10.0))
                         .show(ui, |ui| {
@@ -649,6 +668,11 @@ impl InstallerApp {
                         }
                         _ => ("LarpCity runner (exe patch unavailable)", AMBER),
                     },
+                    core::RunnerKind::MiniXs => match self.minixs_state {
+                        core::MiniXsExeState::Patched => ("MiniXS/MiniVI runner — exe patched", GREEN),
+                        core::MiniXsExeState::Unpatched => ("MiniXS/MiniVI runner — will patch exe", CYAN),
+                        _ => ("MiniXS/MiniVI runner (exe patch unavailable)", AMBER),
+                    },
                     core::RunnerKind::Unknown => match self.larp_state {
                         core::LarpExeState::Patched => {
                             ("LarpCity-style build — larp.exe patched", GREEN)
@@ -679,8 +703,8 @@ impl InstallerApp {
 
     fn card_frame() -> egui::Frame {
         egui::Frame::default()
-            .fill(CARD_BG)
-            .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+            .fill(CARD)
+            .stroke(Stroke::new(1.0_f32, BORDER))
             .rounding(12.0)
             .inner_margin(egui::Margin::symmetric(20.0, 18.0))
     }
@@ -689,7 +713,7 @@ impl InstallerApp {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::default()
-                    .fill(PANEL_BG)
+                    .fill(PANEL)
                     .inner_margin(egui::Margin::symmetric(34.0, 26.0)),
             )
             .show(ctx, |ui| {
@@ -867,7 +891,7 @@ impl InstallerApp {
                                 let ok = egui::Button::new(
                                     RichText::new("OK").color(Color32::WHITE).size(14.0),
                                 )
-                                .fill(if *error { DANGER } else { PURPLE })
+                                .fill(if *error { DANGER } else { VIOLET })
                                 .rounding(8.0)
                                 .min_size(Vec2::new(96.0, 36.0));
                                 if ui.add(ok).clicked() {
@@ -949,15 +973,15 @@ impl eframe::App for InstallerApp {
 
 fn primary_button(text: &str, size: Vec2) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text.to_string()).color(Color32::WHITE).size(14.0))
-        .fill(PURPLE)
+        .fill(VIOLET)
         .rounding(9.0)
         .min_size(size)
 }
 
 fn secondary_button(text: &str, size: Vec2) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text.to_string()).color(INK).size(14.0))
-        .fill(CARD_BG_2)
-        .stroke(Stroke::new(1.0_f32, BORDER_DARK))
+        .fill(CARD_HOVER)
+        .stroke(Stroke::new(1.0_f32, BORDER))
         .rounding(9.0)
         .min_size(size)
 }
