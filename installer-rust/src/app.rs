@@ -1,6 +1,6 @@
 //! egui wizard ported from Installer.ps1 (WinForms).
 //!
-//! v2.0.0: flat dark UI overhaul — vertical step sidebar, clean input fields,
+//! v2.0.1: flat dark UI overhaul — vertical step sidebar, clean input fields,
 //! strong accent colors, no glass effects, high contrast.
 
 use crate::core;
@@ -220,11 +220,17 @@ impl InstallerApp {
                     ui.add_space(20.0);
 
                     // Steps — vertical with clickable rows
+                    ui.label(
+                        RichText::new("Setup")
+                            .size(10.0)
+                            .strong()
+                            .color(MUTED),
+                    );
+                    ui.add_space(8.0);
                     for (i, (title, desc)) in STEPS.iter().enumerate() {
                         let current = i == self.step;
                         let done = i < self.step;
 
-                        // Whole row is a frame with optional highlight
                         let fill = if current { CARD } else { Color32::TRANSPARENT };
                         let stroke = if current {
                             Stroke::new(1.0_f32, BORDER)
@@ -282,8 +288,7 @@ impl InstallerApp {
                         }
                     }
 
-                    // Spacer pushes footer to bottom
-                    ui.add_space(ui.available_height().max(0.0));
+                    ui.add_space(20.0);
 
                     // Safe by design
                     egui::Frame::default()
@@ -306,7 +311,7 @@ impl InstallerApp {
                             );
                         });
 
-                    ui.add_space(10.0);
+                    ui.add_space(16.0);
                     ui.label(
                         RichText::new(format!("Installer v{}", env!("CARGO_PKG_VERSION")))
                             .size(10.0)
