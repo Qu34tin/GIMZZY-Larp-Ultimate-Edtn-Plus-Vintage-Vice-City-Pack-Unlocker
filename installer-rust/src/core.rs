@@ -39,7 +39,7 @@ fn new_id() -> String {
 }
 
 /// Executables that mark a supported game/install folder.
-const GAME_EXE_MARKERS: &[&str] = &["larp.exe", "larpcity.exe", "gimzzy.exe", "cnf.exe"];
+const GAME_EXE_MARKERS: &[&str] = &["larp.exe", "larpcity.exe", "gimzzy.exe", "cnf.exe", "vodka.exe"];
 const MINIXS_EXE_MARKERS: &[&str] = &["MiniXS.exe", "MiniVI.exe"];
 
 #[allow(dead_code)]
@@ -156,6 +156,7 @@ pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
 pub enum RunnerKind {
     Gimzzy,
     LarpCity,
+    Vodka,
     MiniXs,
     Unknown,
 }
@@ -171,6 +172,11 @@ const GIMZZY_EXE_HASHES: &[&str] = &[
 const LARPCITY_EXE_HASHES: &[&str] = &[
     "486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C",
 ];
+/// SHA-256 of known Vodka `vodka.exe` builds.
+const VODKA_EXE_HASHES: &[&str] = &[
+    // Vodka build (27,332,096 bytes, Dec 2026)
+    "DE963401C671B865945313F6E2EC27B53EFCA6F6F5E51B63E091E5465159C471",
+];
 
 pub fn classify_runner(bin: &Path) -> RunnerKind {
     let exe = find_game_exe(bin);
@@ -182,6 +188,9 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
             if LARPCITY_EXE_HASHES.contains(&hash.as_str()) {
                 return RunnerKind::LarpCity;
             }
+            if VODKA_EXE_HASHES.contains(&hash.as_str()) {
+                return RunnerKind::Vodka;
+            }
         }
     }
     // MiniXS / MiniVI executables are identified by file name.
@@ -192,6 +201,9 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
             .unwrap_or_default();
         if name.ends_with("minixs.exe") || name.ends_with("minivi.exe") {
             return RunnerKind::MiniXs;
+        }
+        if name.ends_with("vodka.exe") {
+            return RunnerKind::Vodka;
         }
     }
     // Corroborate via the package BUILD.txt beside bin (LarpCity ships one).
@@ -207,6 +219,10 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
         // classify as Gimzzy even when the exe hash is not in the known list.
         if parent.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("gimzzy-larp")).unwrap_or(false) {
             return RunnerKind::Gimzzy;
+        }
+        // Vodka detection: folder named "vodka-win64" or similar.
+        if parent.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("vodka")).unwrap_or(false) {
+            return RunnerKind::Vodka;
         }
     }
     RunnerKind::Unknown
@@ -774,10 +790,13 @@ pub fn resolve_bin(bin: &Path) -> PathBuf {
 fn larp_exe_path(bin_path: &Path) -> Result<PathBuf, LarpPatchError> {
     let exe = bin_path.join(LARP_EXE_NAME);
     if exe.is_file() {
-        Ok(exe)
-    } else {
-        Err(LarpPatchError::NoExe)
+        return Ok(exe);
     }
+    let vodka = bin_path.join("vodka.exe");
+    if vodka.is_file() {
+        return Ok(vodka);
+    }
+    Err(LarpPatchError::NoExe)
 }
 
 fn is_exe_backup_name(name: &str) -> bool {
@@ -1363,6 +1382,20 @@ mod tests {
             .contains(&"F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35"));
         assert!(GIMZZY_EXE_HASHES
             .contains(&"BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64"));
+        // Vodka is identified via its known exe hash (vodka.exe SHA-256).
+        assert!(VODKA_EXE_HASHES
+            .contains(&"DE963401C671B865945313F6E2EC27B53EFCA6F6F5E51B63E091E5465159C471"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn vodka_variant_top_folders_accepted() {
+        let root = temp_root("vodka-var");
+        for parent in ["vodka-win64", "vodka"] {
+            let bin = layout(&root, parent, "bin", &["vodka.exe"]);
+            let found = classify_runner(&bin);
+            assert_eq!(found, RunnerKind::Vodka, "parent={parent}");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -168,10 +168,13 @@ impl InstallerApp {
                     "LarpCity runner — larp.exe already patched"
                 } else if self.larp_state == core::LarpExeState::Unpatched {
                     "LarpCity runner — will patch larp.exe"
+                } else if self.larp_state == core::LarpExeState::Other {
+                    "LarpCity runner — will patch larp.exe (unrecognised build)"
                 } else {
                     "LarpCity runner (exe patch unavailable)"
                 }
             }
+            core::RunnerKind::Vodka => "Vodka runner — will patch vodka.exe",
             core::RunnerKind::MiniXs => {
                 if self.minixs_state == core::MiniXsExeState::Patched {
                     "MiniXS/MiniVI runner — exe already patched"
@@ -427,6 +430,7 @@ impl InstallerApp {
                                         self.slot
                                     );
                                     if self.runner == core::RunnerKind::LarpCity
+                                        || self.runner == core::RunnerKind::Vodka
                                         || matches!(
                                             self.larp_state,
                                             core::LarpExeState::Unpatched | core::LarpExeState::Patched
@@ -656,6 +660,7 @@ impl InstallerApp {
                 core::LarpExeState::Unpatched => ("LarpCity runner — will patch larp.exe", VIOLET),
                 _ => ("LarpCity runner (exe patch unavailable)", AMBER),
             },
+            core::RunnerKind::Vodka => ("Vodka runner — will patch vodka.exe", VIOLET),
             core::RunnerKind::MiniXs => match self.minixs_state {
                 core::MiniXsExeState::Patched => ("MiniXS/MiniVI runner — exe patched", GREEN),
                 core::MiniXsExeState::Unpatched => ("MiniXS/MiniVI runner — will patch exe", CYAN),
@@ -827,22 +832,24 @@ impl InstallerApp {
                         let mut body = result;
                         if runner == core::RunnerKind::LarpCity
                             || runner == core::RunnerKind::Gimzzy
+                            || runner == core::RunnerKind::Vodka
                             || larp_state == core::LarpExeState::Unpatched
+                            || larp_state == core::LarpExeState::Other
                         {
-                            let force = runner == core::RunnerKind::Gimzzy;
+                            let force = runner == core::RunnerKind::Gimzzy
+                                || runner == core::RunnerKind::Vodka
+                                || larp_state == core::LarpExeState::Other;
                             if let Ok(report) = core::patch_larpcity_exe(&bin, force) {
+                                let exe_name = report.exe.file_name().and_then(|n| n.to_str()).unwrap_or("exe");
                                 if report.already_patched {
                                     body.push_str(&format!(
-                                        "\n\nlarp.exe is already patched: {}\nSHA-256: {}",
-                                        report.exe.display(),
-                                        report.sha256_after
+                                        "\n\n{} is already patched: {}\nSHA-256: {}",
+                                        exe_name, report.exe.display(), report.sha256_after
                                     ));
                                 } else {
                                     body.push_str(&format!(
-                                        "\n\nlarp.exe patched: {}\nSHA-256 before: {}\nSHA-256 after: {}",
-                                        report.exe.display(),
-                                        report.sha256_before,
-                                        report.sha256_after
+                                        "\n\n{} patched: {}\nSHA-256 before: {}\nSHA-256 after: {}",
+                                        exe_name, report.exe.display(), report.sha256_before, report.sha256_after
                                     ));
                                 }
                             }
@@ -1094,6 +1101,12 @@ impl InstallerApp {
             core::RunnerKind::LarpCity => (
                 format!(
                     "Detected {exe} — LarpCity runner: unlock (larp.exe patch) + controller supported."
+                ),
+                GREEN,
+            ),
+            core::RunnerKind::Vodka => (
+                format!(
+                    "Detected {exe} — Vodka runner: unlock (vodka.exe patch) + controller supported."
                 ),
                 GREEN,
             ),
