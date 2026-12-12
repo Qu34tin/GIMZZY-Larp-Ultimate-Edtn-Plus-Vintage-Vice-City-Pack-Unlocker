@@ -201,6 +201,11 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
                 return RunnerKind::LarpCity;
             }
         }
+        // Legacy Gimzzy detection: if the parent folder is named "Gimzzy-Larp",
+        // classify as Gimzzy even when the exe hash is not in the known list.
+        if parent.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("Gimzzy-Larp")).unwrap_or(false) {
+            return RunnerKind::Gimzzy;
+        }
     }
     RunnerKind::Unknown
 }
@@ -439,9 +444,9 @@ pub fn install_controller_beta(bin: &Path, slot: u32) -> Result<String, String> 
 ///
 /// Fast path: checks the installer's folder and its bin/ subfolder first,
 /// then user dirs (Desktop/Documents/Downloads), then Program Files.
-/// Returns immediately on first validated match.
+/// Returns immediately on first validated match via `get_game_bin`.
 pub fn find_game_bin_auto() -> Option<PathBuf> {
-    // Fast roots — minimal I/O, ordered by likelihood
+    // Fast roots — ordered by likelihood, minimal I/O
     let mut roots: Vec<PathBuf> = Vec::with_capacity(6);
 
     if let Ok(exe) = std::env::current_exe() {
@@ -455,7 +460,7 @@ pub fn find_game_bin_auto() -> Option<PathBuf> {
         roots.push(profile.join("Documents"));
         roots.push(profile.join("Downloads"));
     }
-    // Only add Program Files if they exist (avoid slow fs calls on missing dirs)
+    // Only add Program Files if they exist (avoid fs calls on missing dirs)
     for p in [r"C:\Program Files", r"C:\Program Files (x86)"] {
         let pb = PathBuf::from(p);
         if pb.is_dir() {
@@ -463,43 +468,36 @@ pub fn find_game_bin_auto() -> Option<PathBuf> {
         }
     }
 
-    let patterns = [
-        "gimzzy", "cnf", "larp", "ultimate", "vintage", "minixs", "minivi",
-    ];
-
-    for root in roots {
-        // Quick: root itself
-        if let Ok(found) = get_game_bin(&root) {
-            return Some(found);
-        }
-        // Quick: root/bin
+    // Candidates to test: each root itself, and each root's bin/ subfolder.
+    // Also test every immediate subdirectory of each root (covers folders named
+    // anything — e.g. "My Games", "Larp install" — because get_game_bin
+    // validates authoritatively (marker exe, bin folder logic, Gimzzy paths).
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for root in roots.iter() {
+        candidates.push(root.clone());              // root itself
         let bin = root.join("bin");
         if bin.is_dir() {
-            if let Ok(found) = get_game_bin(&bin) {
-                return Some(found);
+            candidates.push(bin);                     // root/bin
+        }
+        // immediate subdirectories of the root (covers any folder name)
+        if let Ok(entries) = fs::read_dir(root) {
+            for entry in entries.flatten() {
+                let sub = entry.path();
+                if sub.is_dir() {
+                    candidates.push(sub);
+                }
             }
         }
-
-        // Scan immediate subdirs for name matches (fast dir listing)
-        let Ok(entries) = fs::read_dir(&root) else { continue };
-        for entry in entries.flatten() {
-            let sub = entry.path();
-            if !sub.is_dir() {
-                continue;
-            }
-            let name = entry.file_name().to_string_lossy().to_lowercase();
-            if patterns.iter().any(|p| name.contains(p)) {
-                // Name matches — validate via get_game_bin (authoritative)
-                if let Ok(found) = get_game_bin(&sub) {
-                    return Some(found);
-                }
-                let bin_sub = sub.join("bin");
-                if bin_sub.is_dir() {
-                    if let Ok(found) = get_game_bin(&bin_sub) {
-                        return Some(found);
-                    }
-                }
-            }
+    }
+    // Deduplicate candidates to avoid redundant get_game_bin calls
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for cand in candidates {
+        if seen.iter().any(|s| *s == cand) {
+            continue;
+        }
+        seen.push(cand.clone());
+        if let Ok(found) = get_game_bin(&cand) {
+            return Some(found);
         }
     }
     None
@@ -1066,6 +1064,31 @@ pub fn find_latest_minixs_backup(bin: &Path) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// Find the newest `xinput1_4.dll.backup-<32 lowercase hex>` in a bin folder.
+pub fn find_latest_xinput_backup(bin: &Path) -> Option<PathBuf> {
+    let bin_path = resolve_bin(bin);
+    if !bin_path.is_dir() {
+        return None;
+    }
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    for entry in fs::read_dir(&bin_path).ok()?.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !is_backup_file_name(&name) {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let candidate = (modified, entry.path());
+        if best.as_ref().is_none_or(|(t, _)| candidate.0 > *t) {
+            best = Some(candidate);
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1226,9 +1249,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(classify_runner(&lc_bin), RunnerKind::LarpCity);
-        // Unknown build: no BUILD.txt, unrecognised exe hash.
+        // Unknown build: no BUILD.txt, unrecognised exe hash. A folder named
+        // "Gimzzy-Larp" is still classified as Gimzzy (legacy fallback).
         let gz_bin = layout(&root, "Gimzzy-Larp", "bin", &["larp.exe"]);
-        assert_eq!(classify_runner(&gz_bin), RunnerKind::Unknown);
+        assert_eq!(classify_runner(&gz_bin), RunnerKind::Gimzzy);
+        // A non-Gimzzy folder without markers stays Unknown.
+        let unk_bin = layout(&root, "Other", "bin", &["larp.exe"]);
+        assert_eq!(classify_runner(&unk_bin), RunnerKind::Unknown);
         // The known Gimzzy digests (incl. the current "UPDATED" build) are
         // in the classify list; classify_runner's hash path uses them.
         assert!(GIMZZY_EXE_HASHES

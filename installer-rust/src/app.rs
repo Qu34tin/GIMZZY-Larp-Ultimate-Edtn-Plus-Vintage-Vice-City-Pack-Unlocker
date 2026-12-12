@@ -880,23 +880,21 @@ impl InstallerApp {
                     }
                 }
             }
-            ConfirmAction::RestoreBackup { bin: _bin, backup: _backup } => {
-                if let Some(bin) = self.bin.clone() {
-                    match core::restore_xinput(&bin, &bin.join("xinput1_4.dll.backup")) {
-                        Ok(result) => {
-                            self.modal = Some(Modal::message(
-                                "Restore backup".to_string(),
-                                result,
-                                false,
-                            ));
-                        }
-                        Err(e) => {
-                            self.modal = Some(Modal::message(
-                                "Restore failed".to_string(),
-                                e,
-                                true,
-                            ));
-                        }
+            ConfirmAction::RestoreBackup { bin, backup } => {
+                match core::restore_xinput(&bin, &backup) {
+                    Ok(result) => {
+                        self.modal = Some(Modal::message(
+                            "Restore backup".to_string(),
+                            result,
+                            false,
+                        ));
+                    }
+                    Err(e) => {
+                        self.modal = Some(Modal::message(
+                            "Restore failed".to_string(),
+                            e,
+                            true,
+                        ));
                     }
                 }
             }
@@ -993,16 +991,8 @@ impl InstallerApp {
 
     fn start_restore_backup(&mut self) -> Option<Modal> {
         let bin = self.bin.clone()?;
-        // Look for any xinput1_4.dll.backup files in the bin folder
-        let backup_path = std::fs::read_dir(&bin)
-            .ok()
-            .and_then(|entries| {
-                entries
-                    .filter_map(|e| e.ok())
-                    .find(|e| e.file_name().to_string_lossy().contains("xinput1_4.dll.backup"))
-                    .map(|e| e.path())
-            });
-        let backup = match backup_path {
+        // Look for the newest valid installer-created xinput1_4.dll backup
+        let backup = match core::find_latest_xinput_backup(&bin) {
             Some(p) => p,
             None => return Some(Modal::message(
                 "Restore backup".to_string(),
