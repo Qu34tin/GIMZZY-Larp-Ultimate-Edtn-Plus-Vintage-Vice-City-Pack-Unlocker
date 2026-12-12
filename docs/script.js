@@ -74,4 +74,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  // Dynamic latest-version tag (static fallback stays if the request fails)
+  const versionEl = document.getElementById("version-tag");
+  if (versionEl) {
+    fetch("https://api.github.com/repos/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.tag_name) versionEl.textContent = data.tag_name;
+      })
+      .catch(() => {});
+  }
 });
