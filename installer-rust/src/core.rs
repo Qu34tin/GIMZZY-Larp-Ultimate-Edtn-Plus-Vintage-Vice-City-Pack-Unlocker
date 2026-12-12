@@ -164,6 +164,8 @@ pub enum RunnerKind {
 const GIMZZY_EXE_HASHES: &[&str] = &[
     "F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35",
     "BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64",
+    // Gimzzy-Larp (UPDATED) build (21,451,776 bytes, Dec 2026)
+    "0F73DE2FDE1E192316D83AE2CFADAFE957841A48D8D5537DD17424D26084A758",
 ];
 /// SHA-256 of known LarpCity `larp.exe` builds (v1.3.0).
 const LARPCITY_EXE_HASHES: &[&str] = &[
@@ -201,9 +203,9 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
                 return RunnerKind::LarpCity;
             }
         }
-        // Legacy Gimzzy detection: if the parent folder is named "Gimzzy-Larp",
+        // Legacy Gimzzy detection: if the parent folder starts with "Gimzzy-Larp",
         // classify as Gimzzy even when the exe hash is not in the known list.
-        if parent.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("Gimzzy-Larp")).unwrap_or(false) {
+        if parent.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("gimzzy-larp")).unwrap_or(false) {
             return RunnerKind::Gimzzy;
         }
     }
@@ -684,6 +686,7 @@ fn find_pattern_offsets(haystack: &[u8], needle: &[u8]) -> Vec<usize> {
 enum SiteState {
     Original(usize),
     Patched,
+    Skipped,
 }
 
 /// Classify each patch site in `bytes`; the first unrecognised site errors.
@@ -700,6 +703,44 @@ fn classify_sites(bytes: &[u8]) -> Result<Vec<SiteState>, LarpPatchError> {
         }
     }
     Ok(states)
+}
+
+/// Find the `is_license_valid` function pattern
+/// (`lea rax,[rip+disp32]; cmp rdx,rax; sete al; ret`).
+/// Returns the file offset of the `lea rax,[rip+disp]` instruction if found.
+fn find_is_license_valid(bytes: &[u8]) -> Option<usize> {
+    for (i, w) in bytes.windows(14).enumerate() {
+        // 48 8D 05 XX XX XX XX 48 39 C2 0F 94 C0 C3
+        if w[0] == 0x48
+            && w[1] == 0x8D
+            && w[2] == 0x05
+            && w[7] == 0x48
+            && w[8] == 0x39
+            && w[9] == 0xC2
+            && w[10] == 0x0F
+            && w[11] == 0x94
+            && w[12] == 0xC0
+            && w[13] == 0xC3
+        {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Lenient classify for forced patching: missing/ambiguous sites are skipped.
+fn classify_sites_force(bytes: &[u8]) -> Vec<SiteState> {
+    let mut states = Vec::with_capacity(LARP_PATCH_SITES.len());
+    for (orig, patched) in LARP_PATCH_SITES.iter() {
+        let orig_hits = find_pattern_offsets(bytes, orig);
+        let patched_hits = find_pattern_offsets(bytes, patched);
+        match (orig_hits.len(), patched_hits.len()) {
+            (1, 0) => states.push(SiteState::Original(orig_hits[0])),
+            (0, 1) => states.push(SiteState::Patched),
+            _ => states.push(SiteState::Skipped),
+        }
+    }
+    states
 }
 
 /// Resolve a user folder to its bin folder, falling back to the folder
@@ -798,14 +839,20 @@ fn swap_exe_bytes(
 /// Patch `larp.exe` in a bin folder so the LarpCity runner reports every
 /// package and durable as owned. Backs the original up first; refuses to
 /// touch anything if the binary is not the supported build/state.
-pub fn patch_larpcity_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
+/// When `force` is true, missing or ambiguous patch sites are skipped
+/// instead of failing (for custom/unsupported builds).
+pub fn patch_larpcity_exe(bin: &Path, force: bool) -> Result<LarpPatchReport, LarpPatchError> {
     let bin_path = resolve_bin(bin);
     let exe = larp_exe_path(&bin_path)?;
     let bytes = fs::read(&exe).map_err(|e| {
         LarpPatchError::Message(format!("Cannot read {}: {e}", exe.display()))
     })?;
     let sha_before = sha256_hex(&bytes);
-    let states = classify_sites(&bytes)?;
+    let states = if force {
+        classify_sites_force(&bytes)
+    } else {
+        classify_sites(&bytes)?
+    };
     if states.iter().all(|s| matches!(s, SiteState::Patched)) {
         return Ok(LarpPatchReport {
             exe,
@@ -815,13 +862,34 @@ pub fn patch_larpcity_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError>
             sha256_after: sha_before,
         });
     }
-    if !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
+    if !force && !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
         return Err(LarpPatchError::MixedState);
     }
     let mut patched = bytes.clone();
+    let mut patched_count = 0usize;
     for (state, (_, repl)) in states.iter().zip(LARP_PATCH_SITES.iter()) {
         if let SiteState::Original(offset) = state {
             patched[*offset..*offset + repl.len()].copy_from_slice(repl);
+            patched_count += 1;
+        }
+    }
+    if patched_count == 0 {
+        if force {
+            // Fallback: look for an `is_license_valid`-style function
+            // (`lea rax,[rip+disp]; cmp rdx,rax; sete al; ret`) which we
+            // can turn into `mov al,1; ret` to always accept licenses.
+            if let Some(off) = find_is_license_valid(&patched) {
+                const OVERRIDE: &[u8] = &[
+                    0xB0, 0x01, 0xC3, 0x90, 0x90, 0x90, 0x90, 0x90,
+                ];
+                patched[off..off + OVERRIDE.len()].copy_from_slice(OVERRIDE);
+                patched_count = 1;
+            }
+        }
+        if patched_count == 0 {
+            return Err(LarpPatchError::Message(
+                "No patchable sites found. The binary may not be compatible with this patcher.".to_string(),
+            ));
         }
     }
     let sha256_after = sha256_hex(&patched);
@@ -1361,7 +1429,7 @@ mod tests {
         fs::write(&exe, &fake).unwrap();
         assert_eq!(larp_exe_state(&bin), LarpExeState::Unpatched);
 
-        let report = patch_larpcity_exe(&bin).unwrap();
+        let report = patch_larpcity_exe(&bin, false).unwrap();
         assert!(!report.already_patched);
         let backup = report.backup.clone().expect("patch creates a backup");
         assert_eq!(fs::read(&backup).unwrap(), fake);
@@ -1375,7 +1443,7 @@ mod tests {
         assert_eq!(larp_exe_state(&bin), LarpExeState::Patched);
 
         // Re-patching is a no-op success and creates no second backup.
-        let again = patch_larpcity_exe(&bin).unwrap();
+        let again = patch_larpcity_exe(&bin, false).unwrap();
         assert!(again.already_patched);
         assert!(again.backup.is_none());
         assert_eq!(exe_backups(&bin).len(), 1);
@@ -1398,7 +1466,7 @@ mod tests {
         // Foreign binary: no patterns. Refused, untouched, no backup.
         fs::write(&exe, b"not a supported larp.exe").unwrap();
         assert!(matches!(
-            patch_larpcity_exe(&bin),
+            patch_larpcity_exe(&bin, false),
             Err(LarpPatchError::MissingSite(0))
         ));
         assert_eq!(fs::read(&exe).unwrap(), b"not a supported larp.exe");
@@ -1411,7 +1479,7 @@ mod tests {
             .copy_from_slice(LARP_PATCH_SITES[0].1);
         fs::write(&exe, &fake).unwrap();
         assert!(matches!(
-            patch_larpcity_exe(&bin),
+            patch_larpcity_exe(&bin, false),
             Err(LarpPatchError::MixedState)
         ));
         assert_eq!(fs::read(&exe).unwrap(), fake);
@@ -1426,8 +1494,67 @@ mod tests {
 
         // Missing exe entirely.
         fs::remove_file(&exe).unwrap();
-        assert!(matches!(patch_larpcity_exe(&bin), Err(LarpPatchError::NoExe)));
+        assert!(matches!(patch_larpcity_exe(&bin, false), Err(LarpPatchError::NoExe)));
         assert_eq!(larp_exe_state(&bin), LarpExeState::NoExe);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn larp_patch_force() {
+        let root = temp_root("larpforce");
+        let bin = layout(&root, "Larp", "bin", &["larp.exe"]);
+        let exe = bin.join("larp.exe");
+
+        // Binary with only site 0 pattern, all other sites untouched.
+        let (mut fake, offsets) = fake_larp_exe();
+        // Site 0 is already original by construction of fake_larp_exe; keep it.
+        // Sites 1-4 are also original by construction. We'll verify force patches site 0
+        // while leaving other sites untouched.
+
+        // Without force: should fail (mixed state because site 0 is Original but 1-4
+        // are also Original - wait, actually all Original passes through to patch).
+        // Let me just test: with force on a binary that has site 0 Original and 1-4 Original,
+        // force should patch site 0 and succeed (since all are Original it passes the all-Original check).
+        // Actually the simpler test: use a binary where some sites are Patched (by hand) and some Original,
+        // then force should patch the Original ones.
+
+        // Build: fake_larp_exe has all Original. Let's manually patch site 0 only.
+        fake[offsets[0]..offsets[0] + LARP_PATCH_SITES[0].1.len()]
+            .copy_from_slice(LARP_PATCH_SITES[0].1);
+        fs::write(&exe, &fake).unwrap();
+
+        // Without force: site 0 is Patched, sites 1-4 are Original → MixedState
+        assert!(matches!(
+            patch_larpcity_exe(&bin, false),
+            Err(LarpPatchError::MixedState)
+        ));
+        assert_eq!(fs::read(&exe).unwrap(), fake);
+
+        // With force: should patch remaining Original sites (1-4) and succeed
+        let report = patch_larpcity_exe(&bin, true).unwrap();
+        assert!(!report.already_patched);
+        let backup = report.backup.clone().expect("force patch creates a backup");
+        assert_eq!(fs::read(&backup).unwrap(), fake);
+        let patched = fs::read(&exe).unwrap();
+        // Site 0 should already be patched from hand
+        // Sites 1-4 should now be patched by force
+        for (i, (orig, repl)) in LARP_PATCH_SITES.iter().enumerate() {
+            let off = offsets[i];
+            if i == 0 {
+                // Already patched by hand, should stay patched
+                assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} stays patched");
+            } else {
+                // Should now be patched by force
+                assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} patched with force");
+                assert_ne!(&patched[off..off + orig.len()], *orig, "site {i} unpatched with force");
+            }
+        }
+
+        // Re-patching with force is a no-op
+        let again = patch_larpcity_exe(&bin, true).unwrap();
+        assert!(again.already_patched);
+        assert!(again.backup.is_none());
+
         let _ = fs::remove_dir_all(&root);
     }
 

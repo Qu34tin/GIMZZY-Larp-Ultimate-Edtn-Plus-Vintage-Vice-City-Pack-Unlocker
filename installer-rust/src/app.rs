@@ -828,7 +828,7 @@ impl InstallerApp {
                         if runner == core::RunnerKind::LarpCity
                             || larp_state == core::LarpExeState::Unpatched
                         {
-                            if let Ok(report) = core::patch_larpcity_exe(&bin) {
+                            if let Ok(report) = core::patch_larpcity_exe(&bin, false) {
                                 if report.already_patched {
                                     body.push_str(&format!(
                                         "\n\nlarp.exe is already patched: {}\nSHA-256: {}",
