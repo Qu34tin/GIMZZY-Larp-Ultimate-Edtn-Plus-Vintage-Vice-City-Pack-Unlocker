@@ -241,3 +241,60 @@ DWORD WINAPI ProxyGetCapabilities(DWORD index, DWORD flags, XINPUT_CAPABILITIES 
         caps->Gamepad.sThumbRY = 32767;
     return ERROR_SUCCESS;
 }
+
+/* --- is_license_valid runtime override for larp.exe / vodka.exe ---
+ * Runs on DLL load (via DllMain worker thread): scans the host exe's
+ * loaded image for the `lea rax,[rip+disp]; cmp rdx,rax; sete al; ret`
+ * license-check sequence and replaces its head with `mov al,1; ret`
+ * (patched in memory). Because this runs every time the game starts,
+ * an exe update can no longer strip the unlock.
+ */
+
+static const BYTE kIsoNeedle[] = {
+    0x48, 0x8D, 0x05, 0xFF, 0xFF, 0xFF, 0xFF,
+    0x48, 0x39, 0xC2, 0x0F, 0x94, 0xC0, 0xC3
+};
+static const BYTE kIsoOverride[] = {
+    0xB0, 0x01, 0xC3, 0x90, 0x90, 0x90, 0x90
+};
+
+static BOOL mem_match(const BYTE *mem, const BYTE *needle, SIZE_T len) {
+    SIZE_T i;
+    for (i = 0; i < len; ++i)
+        if (mem[i] != needle[i] && needle[i] != 0xFF)
+            return FALSE;
+    return TRUE;
+}
+
+static DWORD WINAPI patch_exe_thread(LPVOID ctx) {
+    (void)ctx;
+    HMODULE hExe = GetModuleHandleW(NULL);
+    if (!hExe) return 1;
+    PIMAGE_DOS_HEADER dos = (PIMAGE_DOS_HEADER)hExe;
+    if (dos->e_magic != 0x5A4D) return 1;
+    PIMAGE_NT_HEADERS nt = (PIMAGE_NT_HEADERS)((BYTE*)hExe + dos->e_lfanew);
+    if (nt->Signature != 0x00004550) return 1;
+    SIZE_T img = nt->OptionalHeader.SizeOfImage;
+    SIZE_T needle_len = sizeof(kIsoNeedle);
+    SIZE_T i;
+    for (i = 0; i + needle_len <= img; ++i) {
+        BYTE *p = (BYTE*)hExe + i;
+        if (mem_match(p, kIsoNeedle, needle_len)) {
+            DWORD old;
+            if (VirtualProtect(p, sizeof(kIsoOverride), PAGE_EXECUTE_READWRITE, &old)) {
+                memcpy(p, kIsoOverride, sizeof(kIsoOverride));
+                VirtualProtect(p, sizeof(kIsoOverride), old, &old);
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
+BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
+    if (fdwReason == DLL_PROCESS_ATTACH) {
+        DisableThreadLibraryCalls(hinstDLL);
+        CreateThread(NULL, 0, patch_exe_thread, NULL, 0, NULL);
+    }
+    return TRUE;
+}
