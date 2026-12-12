@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $outputPath = [System.IO.Path]::GetFullPath($Output)
 if ([System.IO.File]::Exists($outputPath)) { throw "Output already exists: $outputPath" }
-if ((Get-FileHash -LiteralPath $Proxy -Algorithm SHA256).Hash -ne '5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4') {
+if ((Get-FileHash -LiteralPath $Proxy -Algorithm SHA256).Hash -ne '2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A') {
     throw 'The controller proxy does not match the working alpha package.'
 }
 if ((Get-FileHash -LiteralPath (Join-Path $repo 'xinput1_4.dll') -Algorithm SHA256).Hash -ne '9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF') {

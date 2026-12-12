@@ -4,7 +4,7 @@
 
 # Ultimate + Vintage Unlocker
 
-**One-click unlocker for Gimzzy-Larp, CNF Larp, LarpCity, larp-amd and MiniXS/MiniVI — Ultimate Edition + Vintage Vice City Pack, with controller support.**
+**One-click unlocker for Gimzzy-Larp, CNF Larp, LarpCity, larp-amd, Vodka and MiniXS/MiniVI — Ultimate Edition + Vintage Vice City Pack, with controller support.**
 
 [![Latest release](https://img.shields.io/github/v/release/Qu34tin/VI-Larp-UED-VVC-Unlocker?style=for-the-badge&color=7c3aed)](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest)
 [![Project website](https://img.shields.io/badge/website-qu34tin.github.io-2e1065?style=for-the-badge)](https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/)
@@ -12,14 +12,15 @@
 
 </div>
 
-A single native Windows executable (written in Rust) that installs the supplied `xinput1_4.dll` unlocker plus an experimental controller proxy into your existing game folder. No extraction, no drivers, no launcher modifications — launch the game the way you always do.
+A single native Windows executable (written in Rust) that installs the supplied `xinput1_4.dll` unlocker plus a controller proxy into your existing game folder. On Vodka and LarpCity the proxy also applies the `is_license_valid` override in memory at every launch, so executable updates cannot strip the unlock. No extraction, no drivers, no launcher modifications — launch the game the way you always do.
 
 ## Supported game layouts
 
 | Layout | What to select |
 | --- | --- |
 | Gimzzy-Larp / CNF Larp / larp-amd | The game folder or its `bin` folder containing `larp.exe` |
-| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — unlock and controller both apply: setup also patches `larp.exe` in place (original backed up as `larp.exe.backup-<id>`) so the LarpCity runner reports content as owned. Use **Recovery → Restore original larp.exe** (or `--restore-larp-backup`) to undo. Unrecognised `larp.exe` builds are left untouched and get controller support only |
+| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — unlock and controller both apply: setup also patches `larp.exe` in place (original backed up as `larp.exe.backup-<id>`) so the LarpCity runner reports content as owned. Use **Recovery → Restore original larp.exe** (or `--restore-larp-backup`) to undo. Unrecognised `larp.exe` builds are still patched via the `is_license_valid` override fallback (backup created first) |
+| Vodka (vodka-win64) | The folder containing `vodka.exe` — standalone NVIDIA RTX runner launching your own copy of the Xbox Series title. Setup patches `vodka.exe` (the `is_license_valid` override; original backed up as `vodka.exe.backup-<id>` first) and installs the controller proxy with the full standard XInput surface (GetState, SetState, GetCapabilities, Enable, battery, keystroke, audio-device queries) that SDL3 loads by name, so controller input works. The proxy re-applies the override in memory at every launch, so game updates cannot strip the unlock |
 | Gimzzy 2.0–4.0 (any top-folder name) | The top folder or its `bin` folder containing `larp.exe` |
 | MiniXS / MiniVI | The folder containing `MiniXS.exe` or `MiniVI.exe` |
 
@@ -64,17 +65,17 @@ Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default
 
 ## Verify your download
 
-SHA-256 of `UltimateVintageUnlocker.exe` (v1.9.0):
+SHA-256 of `UltimateVintageUnlocker.exe` (v2.0.7):
 
 ```text
-8AFDA0EA5581E8D7173B1D657D0ACFA85939D73BF41F2D51668EC00962647FAE
+F94E286B8DA0953646D18DC362F05EF7418094E5C9913AC73D760A666264536D
 ```
 
 ```powershell
 Get-FileHash -LiteralPath '.\UltimateVintageUnlocker.exe' -Algorithm SHA256
 ```
 
-The hash only proves your file matches the published one — it says nothing about safety. The bundled unlocker DLL (`xinput1_4.dll`) SHA-256 is `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF`.
+The hash only proves your file matches the published one — it says nothing about safety. The bundled unlocker DLL (`xinput1_4.dll`) SHA-256 is `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF`. The controller-proxy DLL installed with controller support (`proxy/xinput1_4.dll`) SHA-256 is `2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A`.
 
 ## Build from source
 
@@ -97,7 +98,7 @@ cargo test --manifest-path installer-rust/Cargo.toml
 - **File-in-use / permission error:** close the game and make sure your account can write to the selected folder.
 - **"Already installed":** the DLL in the folder already matches the bundled one; nothing was changed. The controller slot may still update.
 - **Controller not detected in game:** rerun the installer and try a different joystick number; if you reconnect devices, numbers can shift. Use *Check controller* to identify the right index.
-- **After a game update:** updates may overwrite `bin` files — simply rerun the installer.
+- **After a game update:** updates may overwrite `bin` files — simply rerun the installer. On Vodka and LarpCity the proxy DLL additionally re-applies the `is_license_valid` override in memory at every launch, so an update to the game executable alone no longer strips the unlock.
 
 ## Repository layout
 
