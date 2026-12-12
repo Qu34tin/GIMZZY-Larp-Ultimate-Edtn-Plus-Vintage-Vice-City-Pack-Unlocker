@@ -574,14 +574,38 @@ const LARP_PATCH_SITES: &[(&[u8], &[u8])] = &[
 // ---------------------------------------------------------------------------
 // MiniXS / MiniVI exe license patch
 // ---------------------------------------------------------------------------
-/// (unpatched, patched) byte patterns for MiniXS/MiniVI v2.1.1
+/// (unpatched, patched) byte patterns for MiniXS/MiniVI v2.1.2
 /// executables. The xstore layer hands out license results whose validity
 /// is a pointer to one of two static license objects: the valid one and the
 /// invalid one ("store call: offline"). `is_license_valid` accepts only the
 /// valid object. Each pair below retargets one `lea` that loads the invalid
 /// object so it loads the valid one instead; every pattern must occur exactly
 /// once in the target binary.
-const MINIXS_PATCH_SITES: &[(&[u8], &[u8])] = &[
+const MINIXS_PATCH_SITES_V212: &[(&[u8], &[u8])] = &[
+    // xstore: undecided license tag -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0x69, 0xAE, 0xEB, 0x00],
+        &[0x48, 0x8D, 0x3D, 0xFD, 0xAB, 0xEB, 0x00],
+    ),
+    // xstore: missing package id -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0x55, 0xAE, 0xEB, 0x00],
+        &[0x48, 0x8D, 0x3D, 0xE9, 0xAB, 0xEB, 0x00],
+    ),
+    // xstore: package id mismatch -> valid tag.
+    (
+        &[0x48, 0x8D, 0x3D, 0x4C, 0xAE, 0xEB, 0x00],
+        &[0x48, 0x8D, 0x3D, 0xE0, 0xAB, 0xEB, 0x00],
+    ),
+    // xstore: durables completion tail -> valid tag.
+    (
+        &[0x48, 0x8D, 0x0D, 0x39, 0xAB, 0xEB, 0x00],
+        &[0x48, 0x8D, 0x0D, 0xCD, 0xA8, 0xEB, 0x00],
+    ),
+];
+
+/// Same layout for MiniXS/MiniVI v2.1.1 executables.
+const MINIXS_PATCH_SITES_V211: &[(&[u8], &[u8])] = &[
     // xstore: undecided license tag -> valid tag.
     (
         &[0x48, 0x8D, 0x3D, 0xB1, 0xC8, 0xF0, 0x00],
@@ -603,6 +627,12 @@ const MINIXS_PATCH_SITES: &[(&[u8], &[u8])] = &[
         &[0x48, 0x8D, 0x0D, 0x15, 0xC3, 0xF0, 0x00],
     ),
 ];
+
+/// Supported MiniXS/MiniVI builds, newest first. Each entry is a complete set
+/// of patch sites for one build; the set whose four patterns all match the
+/// target binary is used.
+const MINIXS_PATCH_SETS: &[&[(&[u8], &[u8])]] =
+    &[MINIXS_PATCH_SITES_V212, MINIXS_PATCH_SITES_V211];
 
 /// Patch state of a bin folder's `larp.exe`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -1035,30 +1065,51 @@ pub fn minixs_exe_state(bin: &Path) -> MiniXsExeState {
         return MiniXsExeState::Other;
     };
     match classify_minxs_sites(&bytes) {
-        Ok(states) if states.iter().all(|s| matches!(s, SiteState::Patched)) => {
+        Ok((_, states)) if states.iter().all(|s| matches!(s, SiteState::Patched)) => {
             MiniXsExeState::Patched
         }
-        Ok(states) if states.iter().all(|s| matches!(s, SiteState::Original(_))) => {
+        Ok((_, states)) if states.iter().all(|s| matches!(s, SiteState::Original(_))) => {
             MiniXsExeState::Unpatched
         }
         _ => MiniXsExeState::Other,
     }
 }
 
-/// Classify each MiniXS patch site in `bytes`; the first unrecognised site errors.
-fn classify_minxs_sites(bytes: &[u8]) -> Result<Vec<SiteState>, LarpPatchError> {
-    let mut states = Vec::with_capacity(MINIXS_PATCH_SITES.len());
-    for (i, (orig, patched)) in MINIXS_PATCH_SITES.iter().enumerate() {
-        let orig_hits = find_pattern_offsets(bytes, orig);
-        let patched_hits = find_pattern_offsets(bytes, patched);
-        match (orig_hits.len(), patched_hits.len()) {
-            (1, 0) => states.push(SiteState::Original(orig_hits[0])),
-            (0, 1) => states.push(SiteState::Patched),
-            (0, 0) => return Err(LarpPatchError::MissingSite(i)),
-            _ => return Err(LarpPatchError::AmbiguousSite(i)),
+/// Classify each MiniXS patch site in `bytes`, returning the supported build
+/// set that matched and the state of every site in it. Sets are tried in
+/// order; a set only applies when all of its sites are recognised.
+fn classify_minxs_sites(bytes: &[u8]) -> Result<(usize, Vec<SiteState>), LarpPatchError> {
+    let mut first_ambiguous = None;
+    for (set_index, sites) in MINIXS_PATCH_SETS.iter().enumerate() {
+        let mut states = Vec::with_capacity(sites.len());
+        let mut applies = true;
+        for (i, (orig, patched)) in sites.iter().enumerate() {
+            let orig_hits = find_pattern_offsets(bytes, orig);
+            let patched_hits = find_pattern_offsets(bytes, patched);
+            match (orig_hits.len(), patched_hits.len()) {
+                (1, 0) => states.push(SiteState::Original(orig_hits[0])),
+                (0, 1) => states.push(SiteState::Patched),
+                (0, 0) => {
+                    applies = false;
+                    break;
+                }
+                _ => {
+                    first_ambiguous = Some(i);
+                    applies = false;
+                    break;
+                }
+            }
+        }
+        if applies {
+            return Ok((set_index, states));
         }
     }
-    Ok(states)
+    if let Some(i) = first_ambiguous {
+        return Err(LarpPatchError::AmbiguousSite(i));
+    }
+    // No supported build matched: report the first site as missing so the UI
+    // keeps showing the usual "unsupported build" message.
+    Err(LarpPatchError::MissingSite(0))
 }
 
 /// Patch `MiniXS.exe` / `MiniVI.exe` in a bin folder so the xstore layer
@@ -1079,7 +1130,7 @@ pub fn patch_minixs_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
         LarpPatchError::Message(format!("Cannot read {}: {e}", exe_path.display()))
     })?;
     let sha_before = sha256_hex(&bytes);
-    let states = classify_minxs_sites(&bytes)?;
+    let (set_index, states) = classify_minxs_sites(&bytes)?;
     if states.iter().all(|s| matches!(s, SiteState::Patched)) {
         return Ok(LarpPatchReport {
             exe: exe_path,
@@ -1093,7 +1144,7 @@ pub fn patch_minixs_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
         return Err(LarpPatchError::MixedState);
     }
     let mut patched = bytes.clone();
-    for (state, (_, repl)) in states.iter().zip(MINIXS_PATCH_SITES.iter()) {
+    for (state, (_, repl)) in states.iter().zip(MINIXS_PATCH_SETS[set_index].iter()) {
         if let SiteState::Original(offset) = state {
             patched[*offset..*offset + repl.len()].copy_from_slice(repl);
         }
@@ -1126,7 +1177,7 @@ pub fn restore_minixs_backup(bin: &Path) -> Result<LarpPatchReport, LarpPatchErr
     let pristine = fs::read(&backup).map_err(|e| {
         LarpPatchError::Message(format!("Cannot read backup {}: {e}", backup.display()))
     })?;
-    let states = classify_minxs_sites(&pristine).map_err(|_| LarpPatchError::BackupNotPristine)?;
+    let (_, states) = classify_minxs_sites(&pristine).map_err(|_| LarpPatchError::BackupNotPristine)?;
     if !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
         return Err(LarpPatchError::BackupNotPristine);
     }
@@ -1243,11 +1294,12 @@ mod tests {
         (bytes, offsets)
     }
 
-    /// Fake supported `MiniXS.exe`: CC filler with every unpatched pattern.
-    fn fake_minixs_exe() -> (Vec<u8>, Vec<usize>) {
+    /// Fake supported `MiniXS.exe`: CC filler with every unpatched pattern
+    /// for one supported build.
+    fn fake_minixs_exe(set_index: usize) -> (Vec<u8>, Vec<usize>) {
         let mut bytes = vec![0xCCu8; 8192];
         let mut offsets = Vec::new();
-        for (i, (orig, _)) in MINIXS_PATCH_SITES.iter().enumerate() {
+        for (i, (orig, _)) in MINIXS_PATCH_SETS[set_index].iter().enumerate() {
             let off = 512 + i * 256;
             bytes[off..off + orig.len()].copy_from_slice(orig);
             offsets.push(off);
@@ -1626,39 +1678,44 @@ mod tests {
 
     #[test]
     fn minixs_patch_cycle() {
-        let root = temp_root("minixspatch");
-        let bin = layout(&root, "MiniXS", "bin", &["MiniXS.exe"]);
-        let (fake, offsets) = fake_minixs_exe();
-        let exe = bin.join("MiniXS.exe");
-        fs::write(&exe, &fake).unwrap();
-        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
+        for (set_index, sites) in MINIXS_PATCH_SETS.iter().enumerate() {
+            let root = temp_root("minixspatch");
+            let bin = layout(&root, "MiniXS", "bin", &["MiniXS.exe"]);
+            let (fake, offsets) = fake_minixs_exe(set_index);
+            let exe = bin.join("MiniXS.exe");
+            fs::write(&exe, &fake).unwrap();
+            assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
 
-        let report = patch_minixs_exe(&bin).unwrap();
-        assert!(!report.already_patched);
-        let backup = report.backup.clone().expect("patch creates a backup");
-        assert_eq!(fs::read(&backup).unwrap(), fake);
-        let patched = fs::read(&exe).unwrap();
-        assert_eq!(patched.len(), fake.len());
-        for (i, (orig, repl)) in MINIXS_PATCH_SITES.iter().enumerate() {
-            let off = offsets[i];
-            assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} patched");
-            assert_ne!(&patched[off..off + orig.len()], *orig, "site {i} unpatched");
+            let report = patch_minixs_exe(&bin).unwrap();
+            assert!(!report.already_patched);
+            let backup = report.backup.clone().expect("patch creates a backup");
+            assert_eq!(fs::read(&backup).unwrap(), fake);
+            let patched = fs::read(&exe).unwrap();
+            assert_eq!(patched.len(), fake.len());
+            for (i, (orig, repl)) in sites.iter().enumerate() {
+                let off = offsets[i];
+                assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} patched");
+                assert_ne!(&patched[off..off + orig.len()], *orig, "site {i} unpatched");
+            }
+            assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Patched);
+
+            // Re-patching is a no-op success and creates no second backup.
+            let again = patch_minixs_exe(&bin).unwrap();
+            assert!(again.already_patched);
+            assert!(again.backup.is_none());
+            assert_eq!(exe_backups(&bin).len(), 1);
+
+            // Restore brings the pristine bytes back (patch before writing
+            // that state away as the newest backup).
+            let restored = restore_minixs_backup(&bin).unwrap();
+            assert!(
+                restored.backup.is_some(),
+                "restore backs up the patched exe"
+            );
+            assert_eq!(fs::read(&exe).unwrap(), fake);
+            assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
+            let _ = fs::remove_dir_all(&root);
         }
-        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Patched);
-
-        // Re-patching is a no-op success and creates no second backup.
-        let again = patch_minixs_exe(&bin).unwrap();
-        assert!(again.already_patched);
-        assert!(again.backup.is_none());
-        assert_eq!(exe_backups(&bin).len(), 1);
-
-        // Restore brings the pristine bytes back (patch before writing that
-        // state away as the newest backup).
-        let restored = restore_minixs_backup(&bin).unwrap();
-        assert!(restored.backup.is_some(), "restore backs up the patched exe");
-        assert_eq!(fs::read(&exe).unwrap(), fake);
-        assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Unpatched);
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1678,9 +1735,9 @@ mod tests {
         assert_eq!(minixs_exe_state(&bin), MiniXsExeState::Other);
 
         // Mixed state: first site patched by hand.
-        let (mut fake, offsets) = fake_minixs_exe();
-        fake[offsets[0]..offsets[0] + MINIXS_PATCH_SITES[0].1.len()]
-            .copy_from_slice(MINIXS_PATCH_SITES[0].1);
+        let (mut fake, offsets) = fake_minixs_exe(0);
+        let (_, repl) = MINIXS_PATCH_SETS[0][0];
+        fake[offsets[0]..offsets[0] + repl.len()].copy_from_slice(repl);
         fs::write(&exe, &fake).unwrap();
         assert!(matches!(
             patch_minixs_exe(&bin),
