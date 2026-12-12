@@ -117,7 +117,7 @@ Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default
 
 | File | SHA-256 |
 | --- | --- |
-| `UltimateVintageUnlocker.exe` (v2.0.7 installer) | `F94E286B8DA0953646D18DC362F05EF7418094E5C9913AC73D760A666264536D` |
+| `UltimateVintageUnlocker.exe` (v2.0.8 installer) | `5C79E134C24355550F04F282E61B24005D372CEAD670B2485F7233A0692EFBFF` |
 | Bundled unlocker DLL (`xinput1_4.dll`) | `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF` |
 | Controller-proxy DLL (`proxy/xinput1_4.dll`, installed with controller support) | `2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A` |
 
@@ -155,18 +155,18 @@ Prerequisites: [Rust](https://rustup.rs) (`cargo` on PATH) for the installer, an
 cl -nologo -LD -W3 -GS- -DNDEBUG proxy\proxy.c proxy\proxy.def -Feproxy\xinput1_4.dll winmm.lib
 ```
 
-After rebuilding, update `EXPECTED_PROXY_HASH` in `installer-rust/src/core.rs` and the expected hash in `installer-rust/Build.ps1` to the new file's SHA-256 (`Get-FileHash proxy\xinput1_4.dll -Algorithm SHA256`) — the installer refuses mismatched payloads.
+After rebuilding, update `EXPECTED_PROXY_HASH` in `installer-rust/src/core.rs` to the new file's SHA-256 (`Get-FileHash proxy\xinput1_4.dll -Algorithm SHA256`) — the installer refuses mismatched payloads at install time.
 
 **Build the installer:**
 
 ```powershell
-.\installer-rust\Build.ps1 -Proxy ".\proxy\xinput1_4.dll" -Output ".\UltimateVintageUnlocker.exe"
+cargo build --release --manifest-path installer-rust/Cargo.toml
+Copy-Item installer-rust\target\release\larp-unlocker-installer.exe .\UltimateVintageUnlocker.exe
 ```
 
-The script verifies the payload hashes, runs `cargo build --release`, and copies the result to `-Output` (the output file must not already exist). Or build directly:
+The exe icon is embedded by the `winresource` build dependency (`installer-rust/build.rs`) when the Windows SDK resource compiler is present. Run the test suite with:
 
 ```powershell
-cargo build --release --manifest-path installer-rust/Cargo.toml
 cargo test --manifest-path installer-rust/Cargo.toml
 ```
 

@@ -77,9 +77,32 @@ struct JoyCaps {
 
 impl Default for JoyCaps {
     fn default() -> Self {
-        // SAFETY: JoyCaps contains only plain integers and fixed-size arrays
-        // of integers, so an all-zero value is valid.
-        unsafe { std::mem::zeroed() }
+        Self {
+            mid: 0,
+            pid: 0,
+            name: [0; 32],
+            x_min: 0,
+            x_max: 0,
+            y_min: 0,
+            y_max: 0,
+            z_min: 0,
+            z_max: 0,
+            buttons: 0,
+            period_min: 0,
+            period_max: 0,
+            r_min: 0,
+            r_max: 0,
+            u_min: 0,
+            u_max: 0,
+            v_min: 0,
+            v_max: 0,
+            caps: 0,
+            max_axes: 0,
+            num_axes: 0,
+            max_buttons: 0,
+            reg_key: [0; 260],
+            oem_vxd: [0; 260],
+        }
     }
 }
 
@@ -112,6 +135,7 @@ extern "system" {
     fn GetProcAddress(module: *mut c_void, name: *const std::ffi::c_char) -> *mut c_void;
     fn AttachConsole(process_id: u32) -> i32;
     fn AllocConsole() -> i32;
+    fn FreeConsole() -> i32;
 }
 
 #[link(name = "winmm")]
@@ -177,9 +201,31 @@ fn maybe_pause() {
     let _ = std::io::stdin().read_line(&mut line);
 }
 
-/// Run the diagnostic and return the process exit code.
+/// Run the diagnostic (CLI process) and return the process exit code.
 pub fn run(args: &[String]) -> i32 {
     ensure_console();
+    run_inner(args)
+}
+
+/// Run the diagnostic from the GUI wizard on a background thread (15 s),
+/// allocating a console for its output and releasing it afterwards when
+/// this process created it. This avoids spawning a second copy of the
+/// installer just to show the diagnostic window.
+pub(crate) fn run_for_gui() -> i32 {
+    let args = vec!["--check-controller".to_string(), "15".to_string()];
+    let attached = ensure_console();
+    let code = run_inner(&args);
+    if !attached {
+        // SAFETY: FreeConsole detaches only the console this process
+        // allocated in ensure_console above.
+        unsafe {
+            FreeConsole();
+        }
+    }
+    code
+}
+
+fn run_inner(args: &[String]) -> i32 {
     let duration = parse_duration(args);
 
     println!("Controller diagnostic: move the sticks and hold buttons and triggers for two seconds each.");
