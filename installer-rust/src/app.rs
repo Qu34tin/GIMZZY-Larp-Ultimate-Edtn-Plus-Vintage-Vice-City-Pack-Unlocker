@@ -1144,10 +1144,15 @@ impl InstallerApp {
     }
 
     fn spawn_check_controller(&mut self) {
-        use std::process::Command;
-        if let Ok(exe) = std::env::current_exe() {
-            let _ = Command::new(exe).arg("--check-controller").arg("15").spawn();
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static DIAGNOSTIC_RUNNING: AtomicBool = AtomicBool::new(false);
+        if DIAGNOSTIC_RUNNING.swap(true, Ordering::SeqCst) {
+            return;
         }
+        std::thread::spawn(move || {
+            let _ = crate::diagnostic::run_for_gui();
+            DIAGNOSTIC_RUNNING.store(false, Ordering::SeqCst);
+        });
     }
 
     fn secondary_button(
