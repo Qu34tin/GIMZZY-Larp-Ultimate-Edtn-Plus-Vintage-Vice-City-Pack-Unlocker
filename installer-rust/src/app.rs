@@ -826,9 +826,11 @@ impl InstallerApp {
                     Ok(result) => {
                         let mut body = result;
                         if runner == core::RunnerKind::LarpCity
+                            || runner == core::RunnerKind::Gimzzy
                             || larp_state == core::LarpExeState::Unpatched
                         {
-                            if let Ok(report) = core::patch_larpcity_exe(&bin, false) {
+                            let force = runner == core::RunnerKind::Gimzzy;
+                            if let Ok(report) = core::patch_larpcity_exe(&bin, force) {
                                 if report.already_patched {
                                     body.push_str(&format!(
                                         "\n\nlarp.exe is already patched: {}\nSHA-256: {}",

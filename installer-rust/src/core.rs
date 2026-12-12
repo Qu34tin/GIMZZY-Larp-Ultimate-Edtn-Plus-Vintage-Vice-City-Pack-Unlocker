@@ -728,6 +728,26 @@ fn find_is_license_valid(bytes: &[u8]) -> Option<usize> {
     None
 }
 
+/// Find an already-applied `is_license_valid` override
+/// (`B0 01 C3` + NOP padding). Returns the file offset of the
+/// `mov al,1; ret` sequence if found.
+fn find_is_license_valid_override(bytes: &[u8]) -> Option<usize> {
+    for (i, w) in bytes.windows(8).enumerate() {
+        if w[0] == 0xB0
+            && w[1] == 0x01
+            && w[2] == 0xC3
+            && w[3] == 0x90
+            && w[4] == 0x90
+            && w[5] == 0x90
+            && w[6] == 0x90
+            && w[7] == 0x90
+        {
+            return Some(i);
+        }
+    }
+    None
+}
+
 /// Lenient classify for forced patching: missing/ambiguous sites are skipped.
 fn classify_sites_force(bytes: &[u8]) -> Vec<SiteState> {
     let mut states = Vec::with_capacity(LARP_PATCH_SITES.len());
@@ -887,6 +907,19 @@ pub fn patch_larpcity_exe(bin: &Path, force: bool) -> Result<LarpPatchReport, La
             }
         }
         if patched_count == 0 {
+            // Already-patched binary: the is_license_valid override is
+            // present. Report success without rewriting the file.
+            if force {
+                if let Some(_off) = find_is_license_valid_override(&bytes) {
+                    return Ok(LarpPatchReport {
+                        exe,
+                        backup: None,
+                        already_patched: true,
+                        sha256_before: sha_before.clone(),
+                        sha256_after: sha_before,
+                    });
+                }
+            }
             return Err(LarpPatchError::Message(
                 "No patchable sites found. The binary may not be compatible with this patcher.".to_string(),
             ));
