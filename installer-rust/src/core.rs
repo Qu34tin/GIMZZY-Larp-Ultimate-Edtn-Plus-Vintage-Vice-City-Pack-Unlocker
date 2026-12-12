@@ -11,7 +11,7 @@ use uuid::Uuid;
 pub const EXPECTED_XINPUT_HASH: &str =
     "9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF";
 pub const EXPECTED_PROXY_HASH: &str =
-    "5ECEA90C97D436A0433311496A9BD58CB16E530B95FDCBD97B8194B3AC1AAAA4";
+    "2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A";
 
 pub const ORIGINAL_DLL: &[u8] = include_bytes!("../../xinput1_4.dll");
 pub const PROXY_DLL: &[u8] = include_bytes!("../../proxy/xinput1_4.dll");
@@ -39,9 +39,10 @@ fn new_id() -> String {
 }
 
 /// Executables that mark a supported game/install folder.
-const GAME_EXE_MARKERS: &[&str] = &["larp.exe", "larpcity.exe", "gimzzy.exe", "cnf.exe"];
+const GAME_EXE_MARKERS: &[&str] = &["larp.exe", "larpcity.exe", "gimzzy.exe", "cnf.exe", "vodka.exe"];
 const MINIXS_EXE_MARKERS: &[&str] = &["MiniXS.exe", "MiniVI.exe"];
 
+#[allow(dead_code)]
 fn has_any_file(dir: &Path, names: &[&str]) -> bool {
     names.iter().any(|name| dir.join(name).is_file())
 }
@@ -155,6 +156,7 @@ pub fn get_game_bin(path: &Path) -> Result<PathBuf, String> {
 pub enum RunnerKind {
     Gimzzy,
     LarpCity,
+    Vodka,
     MiniXs,
     Unknown,
 }
@@ -163,10 +165,17 @@ pub enum RunnerKind {
 const GIMZZY_EXE_HASHES: &[&str] = &[
     "F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35",
     "BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64",
+    // Gimzzy-Larp (UPDATED) build (21,451,776 bytes, Dec 2026)
+    "0F73DE2FDE1E192316D83AE2CFADAFE957841A48D8D5537DD17424D26084A758",
 ];
 /// SHA-256 of known LarpCity `larp.exe` builds (v1.3.0).
 const LARPCITY_EXE_HASHES: &[&str] = &[
     "486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C",
+];
+/// SHA-256 of known Vodka `vodka.exe` builds.
+const VODKA_EXE_HASHES: &[&str] = &[
+    // Vodka build (27,332,096 bytes, Dec 2026)
+    "DE963401C671B865945313F6E2EC27B53EFCA6F6F5E51B63E091E5465159C471",
 ];
 
 pub fn classify_runner(bin: &Path) -> RunnerKind {
@@ -179,6 +188,9 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
             if LARPCITY_EXE_HASHES.contains(&hash.as_str()) {
                 return RunnerKind::LarpCity;
             }
+            if VODKA_EXE_HASHES.contains(&hash.as_str()) {
+                return RunnerKind::Vodka;
+            }
         }
     }
     // MiniXS / MiniVI executables are identified by file name.
@@ -190,6 +202,9 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
         if name.ends_with("minixs.exe") || name.ends_with("minivi.exe") {
             return RunnerKind::MiniXs;
         }
+        if name.ends_with("vodka.exe") {
+            return RunnerKind::Vodka;
+        }
     }
     // Corroborate via the package BUILD.txt beside bin (LarpCity ships one).
     // Only reached with an unrecognised exe, so a known Gimzzy hash above
@@ -199,6 +214,15 @@ pub fn classify_runner(bin: &Path) -> RunnerKind {
             if text.to_lowercase().contains("larpcity") {
                 return RunnerKind::LarpCity;
             }
+        }
+        // Legacy Gimzzy detection: if the parent folder starts with "Gimzzy-Larp",
+        // classify as Gimzzy even when the exe hash is not in the known list.
+        if parent.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("gimzzy-larp")).unwrap_or(false) {
+            return RunnerKind::Gimzzy;
+        }
+        // Vodka detection: folder named "vodka-win64" or similar.
+        if parent.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("vodka")).unwrap_or(false) {
+            return RunnerKind::Vodka;
         }
     }
     RunnerKind::Unknown
@@ -435,8 +459,14 @@ pub fn install_controller_beta(bin: &Path, slot: u32) -> Result<String, String> 
 
 /// Search common locations for an existing game folder (auto-detection),
 /// mirroring Find-GameBinAuto from Installer.ps1.
+///
+/// Fast path: checks the installer's folder and its bin/ subfolder first,
+/// then user dirs (Desktop/Documents/Downloads), then Program Files.
+/// Returns immediately on first validated match via `get_game_bin`.
 pub fn find_game_bin_auto() -> Option<PathBuf> {
-    let mut roots: Vec<PathBuf> = Vec::new();
+    // Fast roots — ordered by likelihood, minimal I/O
+    let mut roots: Vec<PathBuf> = Vec::with_capacity(6);
+
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             roots.push(dir.to_path_buf());
@@ -444,56 +474,48 @@ pub fn find_game_bin_auto() -> Option<PathBuf> {
     }
     if let Some(profile) = std::env::var_os("USERPROFILE") {
         let profile = PathBuf::from(profile);
-        roots.push(profile.join("Documents"));
         roots.push(profile.join("Desktop"));
+        roots.push(profile.join("Documents"));
         roots.push(profile.join("Downloads"));
     }
-    roots.push(PathBuf::from(r"C:\Program Files"));
-    roots.push(PathBuf::from(r"C:\Program Files (x86)"));
-
-    let patterns = [
-        "gimzzy", "cnf", "larp", "ultimate", "vintage", "minixs", "minivi",
-    ];
-
-    let mut checked: Vec<String> = Vec::new();
-    for root in roots {
-        if !root.is_dir() {
-            continue;
+    // Only add Program Files if they exist (avoid fs calls on missing dirs)
+    for p in [r"C:\Program Files", r"C:\Program Files (x86)"] {
+        let pb = PathBuf::from(p);
+        if pb.is_dir() {
+            roots.push(pb);
         }
-        let key = root.to_string_lossy().to_lowercase();
-        if checked.contains(&key) {
-            continue;
+    }
+
+    // Candidates to test: each root itself, and each root's bin/ subfolder.
+    // Also test every immediate subdirectory of each root (covers folders named
+    // anything — e.g. "My Games", "Larp install" — because get_game_bin
+    // validates authoritatively (marker exe, bin folder logic, Gimzzy paths).
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for root in roots.iter() {
+        candidates.push(root.clone());              // root itself
+        let bin = root.join("bin");
+        if bin.is_dir() {
+            candidates.push(bin);                     // root/bin
         }
-        checked.push(key);
-        let Ok(entries) = fs::read_dir(&root) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let dir = entry.path();
-            if !dir.is_dir() {
-                continue;
-            }
-            let name = entry.file_name().to_string_lossy().to_lowercase();
-            let name_matches = patterns.iter().any(|p| name.contains(p));
-            let bin = dir.join("bin");
-            // Besides name patterns (which miss user-renamed folders, e.g.
-            // larp-amd), any folder whose bin contains larp.exe qualifies;
-            // get_game_bin still performs the authoritative validation.
-            let bin_has_larp = bin.join("larp.exe").is_file();
-            let has_minixs = has_any_file(&dir, MINIXS_EXE_MARKERS);
-            if !name_matches && !bin_has_larp && !has_minixs {
-                continue;
-            }
-            // get_game_bin resolves top-folder picks to their bin subfolder
-            // and loose-executable folders (MiniXS) to themselves.
-            if let Ok(found) = get_game_bin(&dir) {
-                return Some(found);
-            }
-            if bin.is_dir() {
-                if let Ok(found) = get_game_bin(&bin) {
-                    return Some(found);
+        // immediate subdirectories of the root (covers any folder name)
+        if let Ok(entries) = fs::read_dir(root) {
+            for entry in entries.flatten() {
+                let sub = entry.path();
+                if sub.is_dir() {
+                    candidates.push(sub);
                 }
             }
+        }
+    }
+    // Deduplicate candidates to avoid redundant get_game_bin calls
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for cand in candidates {
+        if seen.iter().any(|s| *s == cand) {
+            continue;
+        }
+        seen.push(cand.clone());
+        if let Ok(found) = get_game_bin(&cand) {
+            return Some(found);
         }
     }
     None
@@ -680,6 +702,7 @@ fn find_pattern_offsets(haystack: &[u8], needle: &[u8]) -> Vec<usize> {
 enum SiteState {
     Original(usize),
     Patched,
+    Skipped,
 }
 
 /// Classify each patch site in `bytes`; the first unrecognised site errors.
@@ -698,21 +721,82 @@ fn classify_sites(bytes: &[u8]) -> Result<Vec<SiteState>, LarpPatchError> {
     Ok(states)
 }
 
+/// Find the `is_license_valid` function pattern
+/// (`lea rax,[rip+disp32]; cmp rdx,rax; sete al; ret`).
+/// Returns the file offset of the `lea rax,[rip+disp]` instruction if found.
+fn find_is_license_valid(bytes: &[u8]) -> Option<usize> {
+    for (i, w) in bytes.windows(14).enumerate() {
+        // 48 8D 05 XX XX XX XX 48 39 C2 0F 94 C0 C3
+        if w[0] == 0x48
+            && w[1] == 0x8D
+            && w[2] == 0x05
+            && w[7] == 0x48
+            && w[8] == 0x39
+            && w[9] == 0xC2
+            && w[10] == 0x0F
+            && w[11] == 0x94
+            && w[12] == 0xC0
+            && w[13] == 0xC3
+        {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Find an already-applied `is_license_valid` override
+/// (`B0 01 C3` + NOP padding). Returns the file offset of the
+/// `mov al,1; ret` sequence if found.
+fn find_is_license_valid_override(bytes: &[u8]) -> Option<usize> {
+    for (i, w) in bytes.windows(8).enumerate() {
+        if w[0] == 0xB0
+            && w[1] == 0x01
+            && w[2] == 0xC3
+            && w[3] == 0x90
+            && w[4] == 0x90
+            && w[5] == 0x90
+            && w[6] == 0x90
+            && w[7] == 0x90
+        {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Lenient classify for forced patching: missing/ambiguous sites are skipped.
+fn classify_sites_force(bytes: &[u8]) -> Vec<SiteState> {
+    let mut states = Vec::with_capacity(LARP_PATCH_SITES.len());
+    for (orig, patched) in LARP_PATCH_SITES.iter() {
+        let orig_hits = find_pattern_offsets(bytes, orig);
+        let patched_hits = find_pattern_offsets(bytes, patched);
+        match (orig_hits.len(), patched_hits.len()) {
+            (1, 0) => states.push(SiteState::Original(orig_hits[0])),
+            (0, 1) => states.push(SiteState::Patched),
+            _ => states.push(SiteState::Skipped),
+        }
+    }
+    states
+}
+
 /// Resolve a user folder to its bin folder, falling back to the folder
 /// itself when validation fails (e.g. the exe was already deleted, but a
 /// backup still needs restoring). Callers then report the specific
 /// `larp.exe`/backup problem instead of a generic folder error.
-fn resolve_bin(bin: &Path) -> PathBuf {
+pub fn resolve_bin(bin: &Path) -> PathBuf {
     get_game_bin(bin).unwrap_or_else(|_| bin.to_path_buf())
 }
 
 fn larp_exe_path(bin_path: &Path) -> Result<PathBuf, LarpPatchError> {
     let exe = bin_path.join(LARP_EXE_NAME);
     if exe.is_file() {
-        Ok(exe)
-    } else {
-        Err(LarpPatchError::NoExe)
+        return Ok(exe);
     }
+    let vodka = bin_path.join("vodka.exe");
+    if vodka.is_file() {
+        return Ok(vodka);
+    }
+    Err(LarpPatchError::NoExe)
 }
 
 fn is_exe_backup_name(name: &str) -> bool {
@@ -794,14 +878,20 @@ fn swap_exe_bytes(
 /// Patch `larp.exe` in a bin folder so the LarpCity runner reports every
 /// package and durable as owned. Backs the original up first; refuses to
 /// touch anything if the binary is not the supported build/state.
-pub fn patch_larpcity_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError> {
+/// When `force` is true, missing or ambiguous patch sites are skipped
+/// instead of failing (for custom/unsupported builds).
+pub fn patch_larpcity_exe(bin: &Path, force: bool) -> Result<LarpPatchReport, LarpPatchError> {
     let bin_path = resolve_bin(bin);
     let exe = larp_exe_path(&bin_path)?;
     let bytes = fs::read(&exe).map_err(|e| {
         LarpPatchError::Message(format!("Cannot read {}: {e}", exe.display()))
     })?;
     let sha_before = sha256_hex(&bytes);
-    let states = classify_sites(&bytes)?;
+    let states = if force {
+        classify_sites_force(&bytes)
+    } else {
+        classify_sites(&bytes)?
+    };
     if states.iter().all(|s| matches!(s, SiteState::Patched)) {
         return Ok(LarpPatchReport {
             exe,
@@ -811,13 +901,47 @@ pub fn patch_larpcity_exe(bin: &Path) -> Result<LarpPatchReport, LarpPatchError>
             sha256_after: sha_before,
         });
     }
-    if !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
+    if !force && !states.iter().all(|s| matches!(s, SiteState::Original(_))) {
         return Err(LarpPatchError::MixedState);
     }
     let mut patched = bytes.clone();
+    let mut patched_count = 0usize;
     for (state, (_, repl)) in states.iter().zip(LARP_PATCH_SITES.iter()) {
         if let SiteState::Original(offset) = state {
             patched[*offset..*offset + repl.len()].copy_from_slice(repl);
+            patched_count += 1;
+        }
+    }
+    if patched_count == 0 {
+        if force {
+            // Fallback: look for an `is_license_valid`-style function
+            // (`lea rax,[rip+disp]; cmp rdx,rax; sete al; ret`) which we
+            // can turn into `mov al,1; ret` to always accept licenses.
+            if let Some(off) = find_is_license_valid(&patched) {
+                const OVERRIDE: &[u8] = &[
+                    0xB0, 0x01, 0xC3, 0x90, 0x90, 0x90, 0x90, 0x90,
+                ];
+                patched[off..off + OVERRIDE.len()].copy_from_slice(OVERRIDE);
+                patched_count = 1;
+            }
+        }
+        if patched_count == 0 {
+            // Already-patched binary: the is_license_valid override is
+            // present. Report success without rewriting the file.
+            if force {
+                if let Some(_off) = find_is_license_valid_override(&bytes) {
+                    return Ok(LarpPatchReport {
+                        exe,
+                        backup: None,
+                        already_patched: true,
+                        sha256_before: sha_before.clone(),
+                        sha256_after: sha_before,
+                    });
+                }
+            }
+            return Err(LarpPatchError::Message(
+                "No patchable sites found. The binary may not be compatible with this patcher.".to_string(),
+            ));
         }
     }
     let sha256_after = sha256_hex(&patched);
@@ -1060,6 +1184,31 @@ pub fn find_latest_minixs_backup(bin: &Path) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// Find the newest `xinput1_4.dll.backup-<32 lowercase hex>` in a bin folder.
+pub fn find_latest_xinput_backup(bin: &Path) -> Option<PathBuf> {
+    let bin_path = resolve_bin(bin);
+    if !bin_path.is_dir() {
+        return None;
+    }
+    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
+    for entry in fs::read_dir(&bin_path).ok()?.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !is_backup_file_name(&name) {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let candidate = (modified, entry.path());
+        if best.as_ref().is_none_or(|(t, _)| candidate.0 > *t) {
+            best = Some(candidate);
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1220,15 +1369,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(classify_runner(&lc_bin), RunnerKind::LarpCity);
-        // Unknown build: no BUILD.txt, unrecognised exe hash.
+        // Unknown build: no BUILD.txt, unrecognised exe hash. A folder named
+        // "Gimzzy-Larp" is still classified as Gimzzy (legacy fallback).
         let gz_bin = layout(&root, "Gimzzy-Larp", "bin", &["larp.exe"]);
-        assert_eq!(classify_runner(&gz_bin), RunnerKind::Unknown);
+        assert_eq!(classify_runner(&gz_bin), RunnerKind::Gimzzy);
+        // A non-Gimzzy folder without markers stays Unknown.
+        let unk_bin = layout(&root, "Other", "bin", &["larp.exe"]);
+        assert_eq!(classify_runner(&unk_bin), RunnerKind::Unknown);
         // The known Gimzzy digests (incl. the current "UPDATED" build) are
         // in the classify list; classify_runner's hash path uses them.
         assert!(GIMZZY_EXE_HASHES
             .contains(&"F504E29C1908CF28B1495B0BB5BC071B02E81851592927A851A9BC174BE2CF35"));
         assert!(GIMZZY_EXE_HASHES
             .contains(&"BFB65725E6D9DABD23823D4E81D6498323C5A98227FAEDBC4B05F1BD93132D64"));
+        // Vodka is identified via its known exe hash (vodka.exe SHA-256).
+        assert!(VODKA_EXE_HASHES
+            .contains(&"DE963401C671B865945313F6E2EC27B53EFCA6F6F5E51B63E091E5465159C471"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn vodka_variant_top_folders_accepted() {
+        let root = temp_root("vodka-var");
+        for parent in ["vodka-win64", "vodka"] {
+            let bin = layout(&root, parent, "bin", &["vodka.exe"]);
+            let found = classify_runner(&bin);
+            assert_eq!(found, RunnerKind::Vodka, "parent={parent}");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1328,7 +1495,7 @@ mod tests {
         fs::write(&exe, &fake).unwrap();
         assert_eq!(larp_exe_state(&bin), LarpExeState::Unpatched);
 
-        let report = patch_larpcity_exe(&bin).unwrap();
+        let report = patch_larpcity_exe(&bin, false).unwrap();
         assert!(!report.already_patched);
         let backup = report.backup.clone().expect("patch creates a backup");
         assert_eq!(fs::read(&backup).unwrap(), fake);
@@ -1342,7 +1509,7 @@ mod tests {
         assert_eq!(larp_exe_state(&bin), LarpExeState::Patched);
 
         // Re-patching is a no-op success and creates no second backup.
-        let again = patch_larpcity_exe(&bin).unwrap();
+        let again = patch_larpcity_exe(&bin, false).unwrap();
         assert!(again.already_patched);
         assert!(again.backup.is_none());
         assert_eq!(exe_backups(&bin).len(), 1);
@@ -1365,7 +1532,7 @@ mod tests {
         // Foreign binary: no patterns. Refused, untouched, no backup.
         fs::write(&exe, b"not a supported larp.exe").unwrap();
         assert!(matches!(
-            patch_larpcity_exe(&bin),
+            patch_larpcity_exe(&bin, false),
             Err(LarpPatchError::MissingSite(0))
         ));
         assert_eq!(fs::read(&exe).unwrap(), b"not a supported larp.exe");
@@ -1378,7 +1545,7 @@ mod tests {
             .copy_from_slice(LARP_PATCH_SITES[0].1);
         fs::write(&exe, &fake).unwrap();
         assert!(matches!(
-            patch_larpcity_exe(&bin),
+            patch_larpcity_exe(&bin, false),
             Err(LarpPatchError::MixedState)
         ));
         assert_eq!(fs::read(&exe).unwrap(), fake);
@@ -1393,8 +1560,67 @@ mod tests {
 
         // Missing exe entirely.
         fs::remove_file(&exe).unwrap();
-        assert!(matches!(patch_larpcity_exe(&bin), Err(LarpPatchError::NoExe)));
+        assert!(matches!(patch_larpcity_exe(&bin, false), Err(LarpPatchError::NoExe)));
         assert_eq!(larp_exe_state(&bin), LarpExeState::NoExe);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn larp_patch_force() {
+        let root = temp_root("larpforce");
+        let bin = layout(&root, "Larp", "bin", &["larp.exe"]);
+        let exe = bin.join("larp.exe");
+
+        // Binary with only site 0 pattern, all other sites untouched.
+        let (mut fake, offsets) = fake_larp_exe();
+        // Site 0 is already original by construction of fake_larp_exe; keep it.
+        // Sites 1-4 are also original by construction. We'll verify force patches site 0
+        // while leaving other sites untouched.
+
+        // Without force: should fail (mixed state because site 0 is Original but 1-4
+        // are also Original - wait, actually all Original passes through to patch).
+        // Let me just test: with force on a binary that has site 0 Original and 1-4 Original,
+        // force should patch site 0 and succeed (since all are Original it passes the all-Original check).
+        // Actually the simpler test: use a binary where some sites are Patched (by hand) and some Original,
+        // then force should patch the Original ones.
+
+        // Build: fake_larp_exe has all Original. Let's manually patch site 0 only.
+        fake[offsets[0]..offsets[0] + LARP_PATCH_SITES[0].1.len()]
+            .copy_from_slice(LARP_PATCH_SITES[0].1);
+        fs::write(&exe, &fake).unwrap();
+
+        // Without force: site 0 is Patched, sites 1-4 are Original → MixedState
+        assert!(matches!(
+            patch_larpcity_exe(&bin, false),
+            Err(LarpPatchError::MixedState)
+        ));
+        assert_eq!(fs::read(&exe).unwrap(), fake);
+
+        // With force: should patch remaining Original sites (1-4) and succeed
+        let report = patch_larpcity_exe(&bin, true).unwrap();
+        assert!(!report.already_patched);
+        let backup = report.backup.clone().expect("force patch creates a backup");
+        assert_eq!(fs::read(&backup).unwrap(), fake);
+        let patched = fs::read(&exe).unwrap();
+        // Site 0 should already be patched from hand
+        // Sites 1-4 should now be patched by force
+        for (i, (orig, repl)) in LARP_PATCH_SITES.iter().enumerate() {
+            let off = offsets[i];
+            if i == 0 {
+                // Already patched by hand, should stay patched
+                assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} stays patched");
+            } else {
+                // Should now be patched by force
+                assert_eq!(&patched[off..off + repl.len()], *repl, "site {i} patched with force");
+                assert_ne!(&patched[off..off + orig.len()], *orig, "site {i} unpatched with force");
+            }
+        }
+
+        // Re-patching with force is a no-op
+        let again = patch_larpcity_exe(&bin, true).unwrap();
+        assert!(again.already_patched);
+        assert!(again.backup.is_none());
+
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1475,5 +1701,23 @@ mod tests {
         assert!(matches!(patch_minixs_exe(&bin), Err(LarpPatchError::NoExe)));
         assert_eq!(minixs_exe_state(&bin), MiniXsExeState::NoExe);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn quick_scan_finds_game_in_common_locations() {
+        // Test that find_game_bin_auto finds a game in Desktop/Documents/Downloads etc.
+        // We can't control USERPROFILE easily, so this verifies the function exists
+        // and doesn't panic. Real detection is covered by folder_picks tests.
+        let result = find_game_bin_auto();
+        // Should not panic; may be None on test machines without a game.
+        match result {
+            Some(path) => {
+                // If found, it must resolve via get_game_bin
+                assert!(get_game_bin(&path).is_ok());
+            }
+            None => {
+                // Acceptable on machines without a game installed.
+            }
+        }
     }
 }

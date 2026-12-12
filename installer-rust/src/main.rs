@@ -10,6 +10,7 @@ const PATCH_FLAG: &str = "--patch-larpcity-exe";
 const RESTORE_FLAG: &str = "--restore-larp-backup";
 const MINIXS_PATCH_FLAG: &str = "--patch-minixs-exe";
 const MINIXS_RESTORE_FLAG: &str = "--restore-minixs-backup";
+const FORCE_FLAG: &str = "--force";
 
 /// Value for `--flag <path>` or `--flag=<path>`; `Some(None)` when the flag
 /// is present but has no usable value.
@@ -53,7 +54,7 @@ fn maybe_pause(created_console: bool) {
 
 fn print_usage() {
     println!("Usage:");
-    println!("  UltimateVintageUnlocker.exe {PATCH_FLAG} <game-or-bin-folder>");
+    println!("  UltimateVintageUnlocker.exe {PATCH_FLAG} <game-or-bin-folder> [{FORCE_FLAG}]");
     println!("  UltimateVintageUnlocker.exe {RESTORE_FLAG} <game-or-bin-folder>");
     println!("  UltimateVintageUnlocker.exe {MINIXS_PATCH_FLAG} <game-or-bin-folder>");
     println!("  UltimateVintageUnlocker.exe {MINIXS_RESTORE_FLAG} <game-or-bin-folder>");
@@ -88,8 +89,9 @@ fn run_larp_cli(args: &[String]) -> Option<i32> {
     };
 
     let bin = cli_bin_path(&value);
+    let force = args.iter().any(|a| a == FORCE_FLAG);
     let result = if is_patch {
-        core::patch_larpcity_exe(&bin)
+        core::patch_larpcity_exe(&bin, force)
     } else {
         core::restore_larp_exe_backup(&bin)
     };

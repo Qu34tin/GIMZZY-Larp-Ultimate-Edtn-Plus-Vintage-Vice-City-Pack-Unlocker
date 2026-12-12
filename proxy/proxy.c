@@ -19,6 +19,10 @@ MMRESULT test_joyGetPosEx(UINT, LPJOYINFOEX);
 typedef DWORD (WINAPI *get_state_fn)(DWORD, XINPUT_STATE *);
 typedef DWORD (WINAPI *get_capabilities_fn)(DWORD, DWORD, XINPUT_CAPABILITIES *);
 typedef DWORD (WINAPI *set_state_fn)(DWORD, XINPUT_VIBRATION *);
+typedef void (WINAPI *enable_fn)(BOOL);
+typedef DWORD (WINAPI *get_battery_fn)(DWORD, BYTE, XINPUT_BATTERY_INFORMATION *);
+typedef DWORD (WINAPI *get_keystroke_fn)(DWORD, DWORD, XINPUT_KEYSTROKE *);
+typedef DWORD (WINAPI *get_audio_fn)(DWORD, LPWSTR, UINT *, LPWSTR, UINT *);
 static INIT_ONCE original_once = INIT_ONCE_STATIC_INIT;
 static get_state_fn original_get_state;
 static get_capabilities_fn original_get_capabilities;
@@ -34,6 +38,14 @@ static INIT_ONCE system_once = INIT_ONCE_STATIC_INIT;
 static get_state_fn system_get_state;
 static get_capabilities_fn system_get_capabilities;
 static set_state_fn system_set_state;
+static enable_fn original_enable;
+static get_battery_fn original_get_battery;
+static get_keystroke_fn original_get_keystroke;
+static get_audio_fn original_get_audio;
+static enable_fn system_enable;
+static get_battery_fn system_get_battery;
+static get_keystroke_fn system_get_keystroke;
+static get_audio_fn system_get_audio;
 
 static BOOL CALLBACK load_config(PINIT_ONCE once, PVOID parameter, PVOID *context)
 {
@@ -90,6 +102,10 @@ static BOOL CALLBACK load_original(PINIT_ONCE once, PVOID parameter, PVOID *cont
     original_get_state = (get_state_fn)GetProcAddress(original, "XInputGetState");
     original_get_capabilities = (get_capabilities_fn)GetProcAddress(original, "XInputGetCapabilities");
     original_set_state = (set_state_fn)GetProcAddress(original, "XInputSetState");
+    original_enable = (enable_fn)GetProcAddress(original, "XInputEnable");
+    original_get_battery = (get_battery_fn)GetProcAddress(original, "XInputGetBatteryInformation");
+    original_get_keystroke = (get_keystroke_fn)GetProcAddress(original, "XInputGetKeystroke");
+    original_get_audio = (get_audio_fn)GetProcAddress(original, "XInputGetAudioDeviceIds");
     return TRUE;
 }
 
@@ -107,6 +123,10 @@ static BOOL CALLBACK load_system(PINIT_ONCE once, PVOID parameter, PVOID *contex
     system_get_state = (get_state_fn)GetProcAddress(system, "XInputGetState");
     system_get_capabilities = (get_capabilities_fn)GetProcAddress(system, "XInputGetCapabilities");
     system_set_state = (set_state_fn)GetProcAddress(system, "XInputSetState");
+    system_enable = (enable_fn)GetProcAddress(system, "XInputEnable");
+    system_get_battery = (get_battery_fn)GetProcAddress(system, "XInputGetBatteryInformation");
+    system_get_keystroke = (get_keystroke_fn)GetProcAddress(system, "XInputGetKeystroke");
+    system_get_audio = (get_audio_fn)GetProcAddress(system, "XInputGetAudioDeviceIds");
     return TRUE;
 }
 
@@ -240,4 +260,129 @@ DWORD WINAPI ProxyGetCapabilities(DWORD index, DWORD flags, XINPUT_CAPABILITIES 
     if ((joystick_caps.wCaps & JOYCAPS_HASU) && joystick_caps.wUmax > joystick_caps.wUmin)
         caps->Gamepad.sThumbRY = 32767;
     return ERROR_SUCCESS;
+}
+
+/* SDL3 (Vodka) and the LarpCity runner load the full XInput surface by
+ * name; when XInputEnable/XInputGetBatteryInformation/XInputGetKeystroke/
+ * XInputGetAudioDeviceIds are missing the gamepad subsystem never
+ * initializes and the controller is not recognized. Forward these to the
+ * companion unlocker first, then the system XInput DLL, so every standard
+ * XInput export exists in this proxy. */
+void WINAPI ProxyEnable(BOOL enable)
+{
+    InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_enable) {
+        original_enable(enable);
+        return;
+    }
+    if (system_enable) system_enable(enable);
+}
+
+DWORD WINAPI ProxyGetBatteryInformation(DWORD index, BYTE dev_type, XINPUT_BATTERY_INFORMATION *battery)
+{
+    XINPUT_GAMEPAD pad;
+    if (!battery) return ERROR_BAD_ARGUMENTS;
+    InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_get_battery) {
+        DWORD result = original_get_battery(index, dev_type, battery);
+        if (result == ERROR_SUCCESS || index != 0) return result;
+    }
+    if (system_get_battery && index == 0) {
+        DWORD result = system_get_battery(0, dev_type, battery);
+        if (result == ERROR_SUCCESS) return ERROR_SUCCESS;
+    }
+    if (index != 0) return ERROR_DEVICE_NOT_CONNECTED;
+    if (!read_fallback(&pad, NULL)) return ERROR_DEVICE_NOT_CONNECTED;
+    battery->BatteryType = BATTERY_TYPE_WIRED;
+    battery->BatteryLevel = BATTERY_LEVEL_FULL;
+    return ERROR_SUCCESS;
+}
+
+DWORD WINAPI ProxyGetKeystroke(DWORD index, DWORD reserved, XINPUT_KEYSTROKE *keystroke)
+{
+    if (!keystroke) return ERROR_BAD_ARGUMENTS;
+    InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_get_keystroke) {
+        DWORD result = original_get_keystroke(index, reserved, keystroke);
+        if (result == ERROR_SUCCESS || index != 0) return result;
+    }
+    if (system_get_keystroke && index == 0) return system_get_keystroke(0, reserved, keystroke);
+    return ERROR_DEVICE_NOT_CONNECTED;
+}
+
+DWORD WINAPI ProxyGetAudioDeviceIds(DWORD index, LPWSTR render_device_id, UINT *render_count,
+                                    LPWSTR capture_device_id, UINT *capture_count)
+{
+    InitOnceExecuteOnce(&original_once, load_original, NULL, NULL);
+    InitOnceExecuteOnce(&system_once, load_system, NULL, NULL);
+    if (original_get_audio) {
+        DWORD result = original_get_audio(index, render_device_id, render_count,
+                                          capture_device_id, capture_count);
+        if (result == ERROR_SUCCESS || index != 0) return result;
+    }
+    if (system_get_audio && index == 0)
+        return system_get_audio(0, render_device_id, render_count, capture_device_id, capture_count);
+    if (render_count) *render_count = 0;
+    if (capture_count) *capture_count = 0;
+    return ERROR_DEVICE_NOT_CONNECTED;
+}
+
+/* --- is_license_valid runtime override for larp.exe / vodka.exe ---
+ * Runs on DLL load (via DllMain worker thread): scans the host exe's
+ * loaded image for the `lea rax,[rip+disp]; cmp rdx,rax; sete al; ret`
+ * license-check sequence and replaces its head with `mov al,1; ret`
+ * (patched in memory). Because this runs every time the game starts,
+ * an exe update can no longer strip the unlock.
+ */
+
+static const BYTE kIsoNeedle[] = {
+    0x48, 0x8D, 0x05, 0xFF, 0xFF, 0xFF, 0xFF,
+    0x48, 0x39, 0xC2, 0x0F, 0x94, 0xC0, 0xC3
+};
+static const BYTE kIsoOverride[] = {
+    0xB0, 0x01, 0xC3, 0x90, 0x90, 0x90, 0x90
+};
+
+static BOOL mem_match(const BYTE *mem, const BYTE *needle, SIZE_T len) {
+    SIZE_T i;
+    for (i = 0; i < len; ++i)
+        if (mem[i] != needle[i] && needle[i] != 0xFF)
+            return FALSE;
+    return TRUE;
+}
+
+static DWORD WINAPI patch_exe_thread(LPVOID ctx) {
+    (void)ctx;
+    HMODULE hExe = GetModuleHandleW(NULL);
+    if (!hExe) return 1;
+    PIMAGE_DOS_HEADER dos = (PIMAGE_DOS_HEADER)hExe;
+    if (dos->e_magic != 0x5A4D) return 1;
+    PIMAGE_NT_HEADERS nt = (PIMAGE_NT_HEADERS)((BYTE*)hExe + dos->e_lfanew);
+    if (nt->Signature != 0x00004550) return 1;
+    SIZE_T img = nt->OptionalHeader.SizeOfImage;
+    SIZE_T needle_len = sizeof(kIsoNeedle);
+    SIZE_T i;
+    for (i = 0; i + needle_len <= img; ++i) {
+        BYTE *p = (BYTE*)hExe + i;
+        if (mem_match(p, kIsoNeedle, needle_len)) {
+            DWORD old;
+            if (VirtualProtect(p, sizeof(kIsoOverride), PAGE_EXECUTE_READWRITE, &old)) {
+                memcpy(p, kIsoOverride, sizeof(kIsoOverride));
+                VirtualProtect(p, sizeof(kIsoOverride), old, &old);
+            }
+            break;
+        }
+    }
+    return 0;
+}
+
+BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
+    if (fdwReason == DLL_PROCESS_ATTACH) {
+        DisableThreadLibraryCalls(hinstDLL);
+        CreateThread(NULL, 0, patch_exe_thread, NULL, 0, NULL);
+    }
+    return TRUE;
 }

@@ -1,29 +1,74 @@
 <div align="center">
 
-![Larp installer project banner](assets/banner.svg)
+![Ultimate + Vintage Unlocker banner](assets/banner.svg)
 
 # Ultimate + Vintage Unlocker
 
-**One-click unlocker for Gimzzy-Larp, CNF Larp, LarpCity, larp-amd and MiniXS/MiniVI — Ultimate Edition + Vintage Vice City Pack, with controller support.**
+**One-click Windows unlocker for Gimzzy-Larp, CNF Larp, LarpCity, larp-amd, Vodka and MiniXS/MiniVI —**
+**Ultimate Edition + Vintage Vice City Pack, with controller support.**
 
-[![Latest release](https://img.shields.io/github/v/release/Qu34tin/VI-Larp-UED-VVC-Unlocker?style=for-the-badge&color=7c3aed)](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest)
-[![Project website](https://img.shields.io/badge/website-qu34tin.github.io-2e1065?style=for-the-badge)](https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/)
+[![Latest release](https://img.shields.io/github/v/release/Qu34tin/VI-Larp-UED-VVC-Unlocker?style=for-the-badge&color=8b5cf6)](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/Qu34tin/VI-Larp-UED-VVC-Unlocker/total?style=for-the-badge&color=06b6d4)](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases)
+[![Project website](https://img.shields.io/badge/website-qu34tin.github.io-334155?style=for-the-badge)](https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/)
 [![Platform](https://img.shields.io/badge/Windows-10%2F11-64748b?style=for-the-badge)](#installation)
+[![License: MIT](https://img.shields.io/badge/license-MIT-334155?style=for-the-badge)](LICENSE)
+
+[Download](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/UltimateVintageUnlocker.exe) ·
+[Website](https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/) ·
+[Releases](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases) ·
+[Issues](https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/issues)
 
 </div>
 
-A single native Windows executable (written in Rust) that installs the supplied `xinput1_4.dll` unlocker plus an experimental controller proxy into your existing game folder. No extraction, no drivers, no launcher modifications — launch the game the way you always do.
+A single native Windows executable (written in Rust) that installs the supplied `xinput1_4.dll` unlocker plus a controller proxy into your existing game folder — no extraction, no drivers, no launcher modifications. Launch the game the way you always do.
 
-## Supported game layouts
+## Contents
 
-| Layout | What to select |
+- [Features](#features)
+- [Supported runners](#supported-runners)
+- [How it works](#how-it-works)
+- [Installation](#installation)
+- [Command-line reference](#command-line-reference)
+- [Recovery](#recovery)
+- [Controller diagnostic](#controller-diagnostic)
+- [Verify your download](#verify-your-download)
+- [Safety and transparency](#safety-and-transparency)
+- [Troubleshooting](#troubleshooting)
+- [Build from source](#build-from-source)
+- [Repository layout](#repository-layout)
+- [License](#license)
+
+## Features
+
+| Feature | Description |
 | --- | --- |
-| Gimzzy-Larp / CNF Larp / larp-amd | The game folder or its `bin` folder containing `larp.exe` |
-| LarpCity (larpcity/larp) | The game folder or its `bin` folder containing `larp.exe` — unlock and controller both apply: setup also patches `larp.exe` in place (original backed up as `larp.exe.backup-<id>`) so the LarpCity runner reports content as owned. Use **Recovery → Restore original larp.exe** (or `--restore-larp-backup`) to undo. Unrecognised `larp.exe` builds are left untouched and get controller support only |
-| Gimzzy 2.0–4.0 (any top-folder name) | The top folder or its `bin` folder containing `larp.exe` |
-| MiniXS / MiniVI | The folder containing `MiniXS.exe` or `MiniVI.exe` |
+| **One-click install** | Guided 3-step wizard: pick the game folder, pick the controller, confirm. Auto-detection pre-fills your folder. |
+| **Six runner families** | Gimzzy-Larp, CNF Larp, larp-amd, LarpCity, Vodka and MiniXS/MiniVI — identified by exe hash, filename and folder corroboration. |
+| **Update-proof unlock** | On Vodka and LarpCity the proxy DLL re-applies the `is_license_valid` override in memory at every launch, so game executable updates cannot strip the unlock. |
+| **Controller proxy** | Exports the full standard XInput surface (ordinals 2–8) and forwards to the companion unlocker, system XInput, then the legacy joystick API via your configured slot. |
+| **Safe by design** | Every replaced file is backed up first with a unique `backup-<id>` name; writes are staged and verified by hash before they land; foreign DLLs are refused, never overwritten. |
+| **Built-in recovery** | Restore any backup, reinstall the original unlocker, disable it, or restore the pristine game exe — anytime, from the wizard or the command line. |
+| **Controller diagnostic** | Live XInput + joystick sampling (`--check-controller`) to find the right joystick index; nothing is saved or sent anywhere. |
+
+## Supported runners
+
+| Runner | Folder to select | Unlock method | Controller |
+| --- | --- | --- | --- |
+| Gimzzy-Larp / CNF Larp / larp-amd | Game folder or its `bin` folder containing `larp.exe` | Bundled unlocker DLL (`xinput1_4.dll`) | Proxy DLL + slot file |
+| Gimzzy 2.0–4.0 (any top-folder name) | Top folder or its `bin` folder containing `larp.exe` | Bundled unlocker DLL | Proxy DLL + slot file |
+| LarpCity (larpcity/larp) | Game folder or its `bin` folder containing `larp.exe` | `larp.exe` patched in place (five exact sites, verified unique per build); unrecognised builds use the `is_license_valid` override fallback. Original backed up as `larp.exe.backup-<id>` — undo via **Recovery → Restore original larp.exe** or `--restore-larp-backup` | Proxy DLL, full XInput surface |
+| Vodka (vodka-win64) | Folder containing `vodka.exe` (standalone NVIDIA RTX runner launching your own copy of the Xbox Series title) | `vodka.exe` `is_license_valid` override (original backed up as `vodka.exe.backup-<id>` first), re-applied in memory at every launch by the runtime patcher | Proxy DLL, full XInput surface (SDL3-compatible) |
+| MiniXS / MiniVI | Folder containing `MiniXS.exe` or `MiniVI.exe` | License-object references patched in the exe (original backed up as `MiniXS.exe.backup-<id>`) — undo via **Recovery → Restore original MiniXS.exe** or `--restore-minixs-backup` | Proxy DLL beside the exe |
 
 The installer auto-detects a matching folder in your Documents, Desktop, Downloads and Program Files folders, and validates every selection before touching any file. You can pick either the top game folder (e.g. `…\Larp`) or its `bin` folder — the installer resolves both and shows which executable and runner it detected.
+
+## How it works
+
+1. **Detection & validation** — the game exe is classified by SHA-256 against known builds, then by filename (`vodka.exe`, `minixs.exe`, …), corroborated by the package `BUILD.txt` or folder name. Unknown or foreign files are refused.
+2. **Backup first** — every replaced file gets a `xinput1_4.dll.backup-<id>` / `<exe>.backup-<id>` copy in the same folder before anything changes; the `play.cmd` launcher is never touched.
+3. **Exe patching where licensing lives in the exe** — LarpCity (`larp.exe` byte sites + `is_license_valid` fallback), Vodka (`is_license_valid` override) and MiniXS/MiniVI (license-object retargeting) are patched in place when the build is recognised; unrecognised builds fall back to the override patch, always with a backup first.
+4. **Runtime patcher** — the installed proxy DLL's `DllMain` scans the host exe's loaded image on every launch and re-applies the `is_license_valid` override in memory (`mov al,1; ret`). Because this runs each start, an exe update can no longer strip the unlock on Vodka/LarpCity.
+5. **Controller proxy** — the DLL exports all standard XInput functions by name at their original ordinals (2–8: GetState, SetState, GetCapabilities, Enable, GetAudioDeviceIds, GetBatteryInformation, GetKeystroke) and resolves each call against the companion `unlocker_original.dll`, then the system XInput DLL, then your configured joystick slot (`gimzzy_controller_slot.txt`).
 
 ## Installation
 
@@ -31,9 +76,29 @@ The installer auto-detects a matching folder in your Documents, Desktop, Downloa
 2. Close the game, then double-click the installer.
 3. **Choose your game folder** — the auto-detected folder is pre-filled; use *Browse…* to pick another one.
 4. **Pick your controller** — select the joystick number (usually `0`). Not sure? Click *Check controller* and move your sticks/buttons; the diagnostic shows live readings and the joystick index.
-5. **Confirm and play** — click *Install + controller*, confirm, then start the game with your existing launcher (`play.cmd`, LarpCity/larp-amd launcher, MiniXS, …).
+5. **Confirm and play** — click *Install + controller*, confirm, then start the game with your existing launcher (`play.cmd`, LarpCity/larp-amd launcher, Vodka launcher, MiniXS, …).
 
 No administrator rights are required, but the selected folder must be writable.
+
+## Command-line reference
+
+| Command | Effect |
+| --- | --- |
+| `UltimateVintageUnlocker.exe --check-controller [seconds]` | Live controller diagnostic for 1–120 seconds (default 15). |
+| `UltimateVintageUnlocker.exe --patch-larpcity-exe <game-or-bin-folder> [--force]` | Patch `larp.exe`/`vodka.exe` in place (`--force` also patches unrecognised builds via the override fallback). |
+| `UltimateVintageUnlocker.exe --restore-larp-backup <game-or-bin-folder>` | Restore the pristine `larp.exe` from its newest backup (patched exe is backed up first). |
+| `UltimateVintageUnlocker.exe --patch-minixs-exe <game-or-bin-folder>` | Patch `MiniXS.exe`/`MiniVI.exe` license references in place. |
+| `UltimateVintageUnlocker.exe --restore-minixs-backup <game-or-bin-folder>` | Restore the pristine MiniXS/MiniVI exe from its newest backup. |
+
+```powershell
+UltimateVintageUnlocker.exe --patch-larpcity-exe <game-or-bin-folder>
+UltimateVintageUnlocker.exe --restore-larp-backup <game-or-bin-folder>
+UltimateVintageUnlocker.exe --patch-minixs-exe <game-or-bin-folder>
+UltimateVintageUnlocker.exe --restore-minixs-backup <game-or-bin-folder>
+UltimateVintageUnlocker.exe --check-controller 15
+```
+
+Notes: `--flag=<path>` works as well as `--flag <path>`, and the path may be the game folder, its `bin` folder, or the exe file itself. Set `LARP_NO_PAUSE=1` to skip the "Press Enter" pause in diagnostic/CLI windows.
 
 ## Recovery
 
@@ -42,72 +107,79 @@ Every replaced file is backed up first (`xinput1_4.dll.backup-<id>` in the same 
 - **Restore a backup** — put back any installer-created DLL backup.
 - **Restore original unlocker** — reinstall the bundled unlocker DLL (controller proxy disabled).
 - **Disable unlocker** — move the exact bundled unlocker DLL into a backup.
-- **Restore original larp.exe** — put back the pristine `larp.exe` from the newest `larp.exe.backup-<id>` (LarpCity; the patched exe is backed up first).
-
-From a terminal you can also patch/restore the LarpCity executable directly:
-
-```powershell
-UltimateVintageUnlocker.exe --patch-larpcity-exe <game-or-bin-folder>
-UltimateVintageUnlocker.exe --restore-larp-backup <game-or-bin-folder>
-```
-
-And the MiniXS executable (patches the license-object references in `MiniXS.exe`/`MiniVI.exe`):
-
-```powershell
-UltimateVintageUnlocker.exe --patch-minixs-exe <game-or-bin-folder>
-UltimateVintageUnlocker.exe --restore-minixs-backup <game-or-bin-folder>
-```
+- **Restore original larp.exe** — put back the pristine `larp.exe` from the newest `larp.exe.backup-<id>` (LarpCity; the patched exe is backed up first). For Vodka, rename `vodka.exe.backup-<id>` back to `vodka.exe` to undo.
 
 ## Controller diagnostic
 
-Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default 15) from a terminal, or use the *Check controller* button in the wizard. It samples Windows XInput and the legacy joystick API and prints live stick/button readings plus device names. Nothing is saved or sent anywhere.
+Run `UltimateVintageUnlocker.exe --check-controller [seconds]` (1–120, default 15) from a terminal, or use the *Check controller* button in the wizard. It samples Windows XInput and the legacy joystick API and prints live stick/button readings plus device names. Move each control for a couple of seconds — the index whose readings change is the joystick number to select in the wizard. Nothing is saved or sent anywhere.
 
 ## Verify your download
 
-SHA-256 of `UltimateVintageUnlocker.exe` (v1.9.0):
-
-```text
-8AFDA0EA5581E8D7173B1D657D0ACFA85939D73BF41F2D51668EC00962647FAE
-```
+| File | SHA-256 |
+| --- | --- |
+| `UltimateVintageUnlocker.exe` (v2.0.7 installer) | `F94E286B8DA0953646D18DC362F05EF7418094E5C9913AC73D760A666264536D` |
+| Bundled unlocker DLL (`xinput1_4.dll`) | `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF` |
+| Controller-proxy DLL (`proxy/xinput1_4.dll`, installed with controller support) | `2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A` |
 
 ```powershell
 Get-FileHash -LiteralPath '.\UltimateVintageUnlocker.exe' -Algorithm SHA256
 ```
 
-The hash only proves your file matches the published one — it says nothing about safety. The bundled unlocker DLL (`xinput1_4.dll`) SHA-256 is `9DFEAE0B32A3E39377906707148235792CB167432911CAC60360B05D69533ECF`.
+The hash only proves your file matches the published one — it says nothing about safety.
+
+## Safety and transparency
+
+- **Unsigned binaries:** the installer and the bundled DLLs have no Authenticode signature, so Windows SmartScreen will warn you. That is expected for unsigned binaries — verify the SHA-256 hashes above if in doubt.
+- **A DLL runs code inside the game process.** The supplied unlocker payload's origin has not been independently verified. Only use it if you trust the source and are entitled to use the content.
+- **Reversible by design:** every change is backed up first and can be undone from the Recovery card or the command line. The genuinely foreign files (e.g. a DLL that does not match the bundled payload) are refused rather than overwritten.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| **Folder rejected** | Pick the `bin` folder containing `larp.exe` (or the folder containing `vodka.exe` / `MiniXS.exe`). The installer validates the folder and refuses anything that is not a supported layout. |
+| **File-in-use / permission error** | Close the game and make sure your account can write to the selected folder. |
+| **"Already installed"** | The DLL in the folder already matches the bundled one; nothing was changed. The controller slot can still be updated. |
+| **Controller not recognised in game** | Make sure you are on v2.0.7 or newer (the proxy now exports the full XInput surface SDL3/LarpCity need), then rerun the installer and re-check the joystick number with *Check controller*. Device numbers can shift when devices are reconnected. |
+| **Controller shows in the diagnostic but not in game** | The diagnostic reads Windows APIs, not the game; a detected device is not a guarantee of in-game support. Try a different slot number, and verify the game folder actually contains the installed `xinput1_4.dll` + `unlocker_original.dll`. |
+| **After a game update** | Updates may overwrite `bin` files — rerun the installer. On Vodka and LarpCity the runtime patcher re-applies the unlock in memory every launch, so an exe-only update no longer strips it. |
+| **Windows SmartScreen warning** | Expected for unsigned binaries. Verify the SHA-256 above, then choose *More info → Run anyway* only if you trust the source. |
 
 ## Build from source
 
-Requires [Rust](https://rustup.rs) (`cargo` on PATH):
+Prerequisites: [Rust](https://rustup.rs) (`cargo` on PATH) for the installer, and Visual Studio Build Tools (MSVC `cl.exe` + Windows SDK) only if you rebuild the proxy DLL.
+
+**Rebuild the controller proxy** (open the *x64 Native Tools Command Prompt*, then):
+
+```bat
+cl -nologo -LD -W3 -GS- -DNDEBUG proxy\proxy.c proxy\proxy.def -Feproxy\xinput1_4.dll winmm.lib
+```
+
+After rebuilding, update `EXPECTED_PROXY_HASH` in `installer-rust/src/core.rs` and the expected hash in `installer-rust/Build.ps1` to the new file's SHA-256 (`Get-FileHash proxy\xinput1_4.dll -Algorithm SHA256`) — the installer refuses mismatched payloads.
+
+**Build the installer:**
 
 ```powershell
 .\installer-rust\Build.ps1 -Proxy ".\proxy\xinput1_4.dll" -Output ".\UltimateVintageUnlocker.exe"
 ```
 
-The script verifies the payload hashes, runs `cargo build --release`, and copies the result to `-Output`. Or build directly:
+The script verifies the payload hashes, runs `cargo build --release`, and copies the result to `-Output` (the output file must not already exist). Or build directly:
 
 ```powershell
 cargo build --release --manifest-path installer-rust/Cargo.toml
 cargo test --manifest-path installer-rust/Cargo.toml
 ```
 
-## Troubleshooting
-
-- **Folder rejected:** pick the `bin` folder containing `larp.exe` (not the game root) — or, for MiniXS, the folder containing `MiniXS.exe`.
-- **File-in-use / permission error:** close the game and make sure your account can write to the selected folder.
-- **"Already installed":** the DLL in the folder already matches the bundled one; nothing was changed. The controller slot may still update.
-- **Controller not detected in game:** rerun the installer and try a different joystick number; if you reconnect devices, numbers can shift. Use *Check controller* to identify the right index.
-- **After a game update:** updates may overwrite `bin` files — simply rerun the installer.
-
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `installer-rust/` | The native installer (Rust + egui): wizard GUI, file operations, controller diagnostic |
-| `proxy/` | Controller-proxy C source and the prebuilt `xinput1_4.dll` payload |
+| `installer-rust/` | The native installer (Rust + egui): wizard GUI, file operations, exe patching, controller diagnostic |
+| `proxy/` | Controller-proxy C source (`proxy.c`, `mapping.h`), `proxy.def` exports, and the prebuilt `xinput1_4.dll` payload |
 | `xinput1_4.dll` | Bundled unlocker payload (embedded in the installer at build time) |
+| `assets/` | Project banner artwork |
 | `docs/` | Project website (GitHub Pages) |
 
 ## License
 
-Installer source code is MIT licensed (see [LICENSE](LICENSE)). The bundled DLL payloads, artwork and website assets are not covered by that license and are provided as-is without warranty.
+Installer source code is MIT licensed (see [LICENSE](LICENSE)). The bundled DLL payloads, artwork and website assets are not covered by that license and are provided as-is without warranty. Use at your own risk, and only with content you are entitled to use.

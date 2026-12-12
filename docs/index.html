@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ultimate + Vintage Unlocker — Gimzzy-Larp, CNF Larp, LarpCity &amp; MiniXS Installer</title>
-  <meta name="description" content="One-click Windows installer for the Ultimate Edition + Vintage Vice City Pack unlocker, with controller support, automatic backups and recovery. Supports Gimzzy-Larp, CNF Larp, LarpCity, larp-amd and MiniXS.">
+  <title>Ultimate + Vintage Unlocker — Gimzzy-Larp, CNF Larp, LarpCity, Vodka &amp; MiniXS Installer</title>
+  <meta name="description" content="One-click Windows installer for the Ultimate Edition + Vintage Vice City Pack unlocker, with controller support, automatic backups and recovery. Supports Gimzzy-Larp, CNF Larp, LarpCity, larp-amd, Vodka and MiniXS.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://qu34tin.github.io/VI-Larp-UED-VVC-Unlocker/">
   <meta property="og:type" content="website">
@@ -30,6 +30,7 @@
         <a href="#features">Features</a>
         <a href="#supported">Supported games</a>
         <a href="#how">How it works</a>
+        <a href="#cli">Command line</a>
         <a href="#faq">FAQ</a>
       </nav>
       <a class="btn btn-primary btn-sm" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/UltimateVintageUnlocker.exe">
@@ -44,16 +45,16 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy reveal">
-          <span class="eyebrow"><span class="dot"></span> v1.9.0 · Native Rust installer</span>
+          <span class="eyebrow"><span class="dot"></span> <span id="version-tag">v2.0.7</span> · Native Rust installer</span>
           <h1>Unlock everything<br>in <span class="grad">one click.</span></h1>
-          <p class="lead">Installs the Ultimate Edition unlock, the Vintage Vice City Pack and controller support into your existing game folder. Launch the game the way you always do.</p>
+          <p class="lead">Installs the Ultimate Edition unlock, the Vintage Vice City Pack and controller support into your existing game folder. On Vodka and LarpCity, the unlock is re-applied in memory at every launch, so executable updates cannot strip it. Launch the game the way you always do.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker/releases/latest/download/UltimateVintageUnlocker.exe">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
               Download for Windows
             </a>
             <a class="btn btn-ghost btn-lg" href="https://github.com/Qu34tin/VI-Larp-UED-VVC-Unlocker" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.17c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28 5.23 1.28-5.23 1.28-1.06 0 2.85-.25 5.2-2.14 6.36.48.37.93 1.1.93 2.22v3.29c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
               View on GitHub
             </a>
           </div>
@@ -105,6 +106,7 @@
         <span class="chip">CNF Larp</span>
         <span class="chip">LarpCity</span>
         <span class="chip">larp-amd</span>
+        <span class="chip">Vodka</span>
         <span class="chip">MiniXS</span>
         <span class="chip">MiniVI</span>
       </div>
@@ -142,9 +144,9 @@
           <p>Restore any backup, reinstall the original unlocker, or disable it completely — anytime, straight from the installer.</p>
         </article>
         <article class="card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></div>
-          <h3>Controller diagnostic</h3>
-          <p><code>--check-controller</code> samples XInput and the legacy joystick API live, with device names — nothing is saved or sent anywhere.</p>
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v5h-5"/></svg></div>
+          <h3>Update-proof unlock</h3>
+          <p>On Vodka and LarpCity the proxy DLL re-applies the license override in memory at every launch — executable updates can no longer strip the unlock.</p>
         </article>
       </div>
     </section>
@@ -153,7 +155,7 @@
     <section id="supported" class="section wrap">
       <p class="kicker reveal">Supported games</p>
       <h2 class="reveal">Finds your setup, whichever fork you run</h2>
-      <div class="grid grid-3">
+      <div class="grid grid-2">
         <article class="card reveal">
           <h3><code>bin</code> + <code>larp.exe</code></h3>
           <p>Gimzzy-Larp, CNF Larp, LarpCity and larp-amd all ship the game as <code>bin\larp.exe</code> under some top folder. Select that <code>bin</code> folder — any top-folder name works.</p>
@@ -165,6 +167,10 @@
         <article class="card reveal">
           <h3>MiniXS / MiniVI</h3>
           <p>MiniXS ships a loose <code>MiniXS.exe</code> with no <code>bin</code> folder. Select the folder containing the executable and the DLL lands right beside it.</p>
+        </article>
+        <article class="card reveal">
+          <h3>Vodka (vodka-win64)</h3>
+          <p>Standalone NVIDIA RTX runner launching your own copy of the Xbox Series title. Select the folder containing <code>vodka.exe</code>: setup patches it (original backed up first) and installs the proxy with the full standard XInput surface, so SDL3 controller input works — and the unlock survives game updates.</p>
         </article>
       </div>
       <p class="note reveal">Game updates may overwrite files in <code>bin</code> — if the unlock disappears after an update, just rerun the installer.</p>
@@ -182,6 +188,21 @@
       </ol>
     </section>
 
+    <!-- Command line -->
+    <section id="cli" class="section wrap">
+      <p class="kicker reveal">Command line</p>
+      <h2 class="reveal">Full control from the terminal</h2>
+      <p class="section-lead reveal">Every wizard action is also available as a flag. Paths accept the game folder, its <code>bin</code> folder, or the exe itself — and <code>--flag=&lt;path&gt;</code> works too.</p>
+      <div class="cli-box reveal">
+        <div class="cli-row"><code>--check-controller [seconds]</code><span>Live XInput + legacy joystick diagnostic (1–120 s, default 15). Nothing is saved or sent anywhere.</span></div>
+        <div class="cli-row"><code>--patch-larpcity-exe &lt;folder&gt; [--force]</code><span>Patch <code>larp.exe</code>/<code>vodka.exe</code> in place. <code>--force</code> also patches unrecognised builds via the override fallback.</span></div>
+        <div class="cli-row"><code>--restore-larp-backup &lt;folder&gt;</code><span>Restore the pristine <code>larp.exe</code> from its newest backup (the patched exe is backed up first).</span></div>
+        <div class="cli-row"><code>--patch-minixs-exe &lt;folder&gt;</code><span>Patch the license references in <code>MiniXS.exe</code>/<code>MiniVI.exe</code> in place.</span></div>
+        <div class="cli-row"><code>--restore-minixs-backup &lt;folder&gt;</code><span>Restore the pristine MiniXS/MiniVI exe from its newest backup.</span></div>
+      </div>
+      <p class="note reveal">Set <code>LARP_NO_PAUSE=1</code> to skip the “Press Enter” pause in CLI windows.</p>
+    </section>
+
     <!-- Safety -->
     <section id="safety" class="section wrap">
       <p class="kicker reveal">Safety &amp; transparency</p>
@@ -193,12 +214,13 @@
         </article>
         <article class="card reveal">
           <h3>Verify your download</h3>
-          <p>SHA-256 of <code>UltimateVintageUnlocker.exe</code> (v1.9.0):</p>
+          <p>SHA-256 of <code>UltimateVintageUnlocker.exe</code> (v2.0.7):</p>
           <div class="hash-box">
-            <code id="exe-hash">8AFDA0EA5581E8D7173B1D657D0ACFA85939D73BF41F2D51668EC00962647FAE</code>
+            <code id="exe-hash">F94E286B8DA0953646D18DC362F05EF7418094E5C9913AC73D760A666264536D</code>
             <button class="btn btn-ghost btn-sm" id="copy-hash" type="button">Copy</button>
           </div>
           <p class="small">Check with <code>Get-FileHash .\UltimateVintageUnlocker.exe -Algorithm SHA256</code> in PowerShell. The hash proves the file matches the published one — not that it is safe.</p>
+          <p class="small">Controller-proxy DLL (<code>proxy/xinput1_4.dll</code>) SHA-256: <code>2F080DCC3B116133003AEBB59D2F94A6767907E85B5A4AC41F7AA6C45AA5023A</code></p>
         </article>
       </div>
     </section>
@@ -226,11 +248,15 @@
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">Does it work after a game update?<span class="faq-chev" aria-hidden="true">▾</span></button>
-          <div class="faq-a"><p>Updates can overwrite files in <code>bin</code>, which may remove the unlock. Simply rerun the installer after updating — it detects the already-configured setup and only changes what is needed.</p></div>
+          <div class="faq-a"><p>Updates can overwrite files in <code>bin</code>, which may remove the unlock. Simply rerun the installer after updating — it detects the already-configured setup and only changes what is needed. On Vodka and LarpCity, the proxy DLL also re-applies the license override in memory at every launch, so an executable update alone no longer strips the unlock and no reinstall is needed for the game exe.</p></div>
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">How does the unlock work on LarpCity?<span class="faq-chev" aria-hidden="true">▾</span></button>
-          <div class="faq-a"><p>LarpCity is a different runner where licensing lives inside <code>larp.exe</code> itself, so there setup patches the executable directly (five exact byte sites, verified unique in the supported build) after saving the original as <code>larp.exe.backup-&lt;id&gt;</code>. If your <code>larp.exe</code> is not the recognised build, it is left untouched and only controller support is installed. Undo anytime via <strong>Recovery → Restore original larp.exe</strong> (restoring backs up the patched exe first), or from a terminal with <code>--patch-larpcity-exe</code> / <code>--restore-larp-backup</code>. On Gimzzy-Larp and CNF builds, the DLL unlock plus controller apply as before.</p></div>
+          <div class="faq-a"><p>LarpCity is a different runner where licensing lives inside <code>larp.exe</code> itself, so there setup patches the executable directly (five exact byte sites, verified unique in the supported build) after saving the original as <code>larp.exe.backup-&lt;id&gt;</code>. If your <code>larp.exe</code> is not the recognised build, setup still patches it via the <code>is_license_valid</code> override fallback (backup created first). Undo anytime via <strong>Recovery → Restore original larp.exe</strong> (restoring backs up the patched exe first), or from a terminal with <code>--patch-larpcity-exe</code> / <code>--restore-larp-backup</code>. On Gimzzy-Larp and CNF builds, the DLL unlock plus controller apply as before.</p></div>
+        </div>
+        <div class="faq-item reveal">
+          <button class="faq-q" type="button" aria-expanded="false">How does the unlock work on Vodka?<span class="faq-chev" aria-hidden="true">▾</span></button>
+          <div class="faq-a"><p>Vodka is a standalone runner whose licensing check lives inside <code>vodka.exe</code> itself, so setup patches that check to always report licences as valid (the original is backed up first as <code>vodka.exe.backup-&lt;id&gt;</code>; rename it back to <code>vodka.exe</code> to undo). The installed proxy DLL also re-applies the override in memory every time the game starts, so Vodka updates cannot strip the unlock. Controller support comes from the same proxy, which exports the complete standard XInput surface (GetState, SetState, GetCapabilities, Enable, battery, keystroke and audio-device queries) that SDL3 loads by name — without the full surface, SDL3 gamepad input would not initialize.</p></div>
         </div>
         <div class="faq-item reveal">
           <button class="faq-q" type="button" aria-expanded="false">Windows says the file is unrecognized. Is it a virus?<span class="faq-chev" aria-hidden="true">▾</span></button>
