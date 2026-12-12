@@ -658,6 +658,7 @@ impl InstallerApp {
             core::RunnerKind::LarpCity => match self.larp_state {
                 core::LarpExeState::Patched => ("LarpCity runner — larp.exe patched", GREEN),
                 core::LarpExeState::Unpatched => ("LarpCity runner — will patch larp.exe", VIOLET),
+                core::LarpExeState::Other => ("LarpCity runner — will patch larp.exe (unrecognised build)", VIOLET),
                 _ => ("LarpCity runner (exe patch unavailable)", AMBER),
             },
             core::RunnerKind::Vodka => ("Vodka runner — will patch vodka.exe", VIOLET),
@@ -682,8 +683,8 @@ impl InstallerApp {
             ui.add_space(4.0);
             let (text, color) = if self.larp_state == core::LarpExeState::Other {
                 (
-                    "Note: this larp.exe build is not recognised for patching — only controller support will be installed.",
-                    AMBER,
+                    "Note: this larp.exe build is not recognised but patching will still be attempted (backup created first).",
+                    VIOLET,
                 )
             } else {
                 (LARPCITY_NOTE, MUTED)
